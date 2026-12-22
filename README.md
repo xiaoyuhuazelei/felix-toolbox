@@ -6,6 +6,8 @@
 
 **站点链接**：[felix-toolbox.app.workbuddy.host](https://felix-toolbox.app.workbuddy.host/?sharecode=IF3R6NHQIX)（沙盒托管；当前线上是早期快照，本地最新版见下面的 Quick start）。正式部署时替换 `src/data/site.ts` 与 `astro.config.mjs` 里的域名。
 
+**源码仓库**：[github.com/xiaoyuhuazelei/felix-toolbox](https://github.com/xiaoyuhuazelei/felix-toolbox)（MIT）。
+
 站点用 Astro 生成纯静态页面，收录 12 个实用小工具的入口；每张卡片都能点进独立页面。其中 **10 个工具已可用**（5 个纯前端工具 + 幂等请求演示、库存锁对比演示、极简待办看板、摘抄笔记、HTTP 调试器），代码按工具独立放在 `src/tools/<slug>/`，与站点骨架完全隔离；其余 2 个仍是骨架占位（Coming soon + 计划功能）。全站无数据库、无登录、无后台管理。
 
 - 技术栈：Astro 7（`output: 'static'`）+ TypeScript，零第三方 UI 组件、零外部字体请求
