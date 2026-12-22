@@ -1,0 +1,250 @@
+{% extends "base.html" %}
+{% block title %}库存锁对比演示 · 后端原理交互演示{% endblock %}
+
+{% block content %}
+<h1 class="page-title">库存锁对比演示</h1>
+<p class="page-lede">
+  初始库存 3 件，同时发 5 个并发下单请求，切换无锁 / 悲观锁 / 乐观锁看结果。
+</p>
+
+<section class="panel">
+  <div class="stats">
+    <div class="stat">
+      <span class="stat-label">当前库存</span>
+      <span class="stat-value" id="stat-stock">—</span>
+    </div>
+    <div class="stat">
+      <span class="stat-label">成功下单</span>
+      <span class="stat-value is-ok" id="stat-success">—</span>
+    </div>
+    <div class="stat">
+      <span class="stat-label">失败</span>
+      <span class="stat-value is-bad" id="stat-fail">—</span>
+    </div>
+  </div>
+  <p class="version-line">inventory.version = <code id="stat-version">—</code></p>
+</section>
+
+<section class="panel">
+  <div class="field-label">并发模式</div>
+  <div class="segmented" role="group" aria-label="并发模式">
+    <button type="button" class="seg-btn is-active" data-mode="none" aria-pressed="true">无锁</button>
+    <button type="button" class="seg-btn" data-mode="pessimistic" aria-pressed="false">悲观锁</button>
+    <button type="button" class="seg-btn" data-mode="optimistic" aria-pressed="false">乐观锁</button>
+  </div>
+  <p class="mode-hint" id="mode-hint"></p>
+
+  <div class="btn-row">
+    <button id="btn-burst" class="btn btn-primary" type="button">并发下单（5 个请求）</button>
+    <button id="btn-reset" class="btn" type="button">重置库存</button>
+  </div>
+
+  <p id="feedback" class="alert" role="status" hidden></p>
+  <div id="chips" class="chips" hidden></div>
+</section>
+
+<p class="note">
+  无锁直接读改写会互相覆盖，并发下可能超卖；悲观锁用事务锁让请求排队，稳但并发低；乐观锁用版本号检测冲突并重试，冲突少时更快、冲突多时代价高。
+</p>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    const CONCURRENCY = 5;
+
+    const MODE_HINTS = {
+      none: '无锁：读出 stock → 判断 → 写回。5 个请求会读到同一份旧库存，互相覆盖。',
+      pessimistic: '悲观锁：BEGIN IMMEDIATE 先抢写锁，事务内检查并扣减，其他请求排队等锁。',
+      optimistic: '乐观锁：UPDATE … WHERE version = ? 条件更新，命中 0 行说明冲突，重读后重试。',
+    };
+
+    const STATUS_LABELS = {
+      ok: '成功',
+      out_of_stock: '缺货',
+      conflict: '冲突',
+      error: '失败',
+    };
+
+    const els = {
+      stock: document.getElementById('stat-stock'),
+      version: document.getElementById('stat-version'),
+      success: document.getElementById('stat-success'),
+      fail: document.getElementById('stat-fail'),
+      hint: document.getElementById('mode-hint'),
+      burst: document.getElementById('btn-burst'),
+      reset: document.getElementById('btn-reset'),
+      feedback: document.getElementById('feedback'),
+      chips: document.getElementById('chips'),
+      modeButtons: Array.prototype.slice.call(document.querySelectorAll('[data-mode]')),
+    };
+
+    let mode = 'none';
+    let running = false;
+
+    function setMode(next) {
+      mode = next;
+      els.modeButtons.forEach(function (button) {
+        const active = button.dataset.mode === next;
+        button.classList.toggle('is-active', active);
+        button.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+      els.hint.textContent = MODE_HINTS[next];
+    }
+
+    function setControlsDisabled(value) {
+      running = value;
+      els.burst.disabled = value;
+      els.reset.disabled = value;
+      els.modeButtons.forEach(function (button) {
+        button.disabled = value;
+      });
+    }
+
+    function showFeedback(text, tone) {
+      els.feedback.textContent = text;
+      els.feedback.className = 'alert is-' + tone;
+      els.feedback.hidden = false;
+    }
+
+    function hideFeedback() {
+      els.feedback.hidden = true;
+    }
+
+    function applyState(state) {
+      els.stock.textContent = String(state.stock);
+      els.version.textContent = String(state.version);
+    }
+
+    async function fetchState() {
+      const res = await fetch('/demo/inventory/state');
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.json();
+    }
+
+    function renderChips(results) {
+      els.chips.replaceChildren();
+      results.forEach(function (result, index) {
+        const chip = document.createElement('span');
+        const tone = result.ok ? 'ok' : result.status === 'conflict' ? 'warn' : 'bad';
+        chip.className = 'chip is-' + tone;
+        chip.textContent = '#' + (index + 1) + ' ' + (STATUS_LABELS[result.status] || '失败');
+        chip.title = result.message || '';
+        els.chips.appendChild(chip);
+      });
+      els.chips.hidden = false;
+    }
+
+    function order(modeValue) {
+      return fetch('/demo/inventory/order', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mode: modeValue }),
+      })
+        .then(function (res) {
+          return res.json().then(function (data) {
+            if (res.ok) return data;
+            return { ok: false, status: 'error', message: data.detail || 'HTTP ' + res.status };
+          });
+        })
+        .catch(function () {
+          return { ok: false, status: 'error', message: '网络错误' };
+        });
+    }
+
+    async function runBurst() {
+      if (running) return;
+      setControlsDisabled(true);
+      hideFeedback();
+      els.chips.hidden = true;
+
+      const modeAtStart = mode;
+      const beforeStock = Number(els.stock.textContent) || 0;
+
+      try {
+        const requests = [];
+        for (let i = 0; i < CONCURRENCY; i += 1) {
+          requests.push(order(modeAtStart));
+        }
+        const results = await Promise.all(requests);
+
+        const state = await fetchState();
+        applyState(state);
+
+        const success = results.filter(function (r) {
+          return r.ok;
+        }).length;
+        const failed = results.length - success;
+        els.success.textContent = String(success);
+        els.fail.textContent = String(failed);
+        renderChips(results);
+
+        if (modeAtStart === 'none') {
+          if (success > beforeStock) {
+            showFeedback(
+              '无锁 + 并发：库存 ' + beforeStock + ' 件却成功 ' + success + ' 单 → 超卖，最终库存 ' + state.stock + '。',
+              'bad'
+            );
+          } else {
+            showFeedback(
+              '无锁：成功 ' + success + ' 单，最终库存 ' + state.stock + '。可点“重置库存”再试一次。',
+              'info'
+            );
+          }
+        } else if (modeAtStart === 'pessimistic') {
+          showFeedback(
+            '悲观锁：请求排队执行，成功 ' + success + ' 单、失败 ' + failed + ' 单，最终库存 ' + state.stock + '。',
+            success <= beforeStock ? 'ok' : 'bad'
+          );
+        } else {
+          showFeedback(
+            '乐观锁：版本号冲突后重试，成功 ' + success + ' 单、失败 ' + failed + ' 单，最终库存 ' + state.stock + '。',
+            success <= beforeStock ? 'ok' : 'bad'
+          );
+        }
+      } catch (err) {
+        showFeedback('执行失败：' + err.message, 'bad');
+      } finally {
+        setControlsDisabled(false);
+      }
+    }
+
+    async function resetInventory() {
+      if (running) return;
+      setControlsDisabled(true);
+      try {
+        const res = await fetch('/demo/inventory/reset', { method: 'POST' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const state = await res.json();
+        applyState(state);
+        els.success.textContent = '—';
+        els.fail.textContent = '—';
+        els.chips.hidden = true;
+        els.chips.replaceChildren();
+        hideFeedback();
+      } catch (err) {
+        showFeedback('重置失败：' + err.message, 'bad');
+      } finally {
+        setControlsDisabled(false);
+      }
+    }
+
+    els.modeButtons.forEach(function (button) {
+      button.addEventListener('click', function () {
+        if (running) return;
+        setMode(button.dataset.mode);
+      });
+    });
+
+    els.burst.addEventListener('click', runBurst);
+    els.reset.addEventListener('click', resetInventory);
+
+    setMode('none');
+    fetchState()
+      .then(applyState)
+      .catch(function (err) {
+        showFeedback('加载库存失败：' + err.message, 'bad');
+      });
+  })();
+</script>
+{% endblock %}

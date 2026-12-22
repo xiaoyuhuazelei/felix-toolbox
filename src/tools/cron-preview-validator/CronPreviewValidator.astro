@@ -1,0 +1,422 @@
+---
+import '../ui.css';
+
+const presets = [
+  { label: 'Every 15 min, weekdays', value: '*/15 9-17 * * 1-5' },
+  { label: 'Daily at 09:00', value: '0 9 * * *' },
+  { label: 'Hourly at :05', value: '5 * * * *' },
+  { label: 'First of the month', value: '0 0 1 * *' },
+];
+---
+
+<div class="tool-ui cron-tool" data-cron-tool>
+  <div class="tu-panel">
+    <div class="tu-panel-head">
+      <span>Expression</span>
+      <span class="cron-status" data-cron-status data-state="ok">Valid</span>
+    </div>
+
+    <div class="cron-input-row">
+      <label class="sr-only" for="cron-expression">Cron expression</label>
+      <span class="cron-prompt" aria-hidden="true">$</span>
+      <input
+        id="cron-expression"
+        class="tu-input cron-input"
+        data-cron-input
+        type="text"
+        value="*/15 9-17 * * 1-5"
+        placeholder="*/15 9-17 * * 1-5"
+        spellcheck="false"
+        autocomplete="off"
+        autocapitalize="off"
+        aria-describedby="cron-format-hint"
+      />
+    </div>
+
+    <div class="cron-presets">
+      <span class="cron-presets-label">Presets</span>
+      {
+        presets.map((preset) => (
+          <button
+            class="tu-chip"
+            type="button"
+            data-cron-preset={preset.value}
+            title={preset.value}
+          >
+            {preset.label}
+          </button>
+        ))
+      }
+    </div>
+    <p class="cron-format-hint" id="cron-format-hint">
+      Five fields: minute (0–59) · hour (0–23) · day of month (1–31) · month (1–12 or JAN–DEC) · day of week (0–7 or SUN–SAT). Shortcuts such as @daily work too.
+    </p>
+  </div>
+
+  <ul class="tu-error cron-errors" data-cron-errors hidden></ul>
+
+  <section class="tu-panel" aria-label="Plain-English schedule">
+    <div class="tu-panel-head">
+      <span>Plain English</span>
+      <span data-cron-tz></span>
+    </div>
+    <div class="cron-summary-body">
+      <p class="cron-desc" data-cron-desc></p>
+      <div class="cron-fields" data-cron-fields></div>
+    </div>
+  </section>
+
+  <section class="tu-panel" aria-label="Upcoming run times">
+    <div class="tu-panel-head">
+      <span>Next run times</span>
+      <span data-cron-next-meta></span>
+    </div>
+    <ol class="cron-runs" data-cron-runs></ol>
+    <p class="tu-note cron-none" data-cron-none hidden>
+      No upcoming run within the next five years. The schedule is valid, but this combination of day, month, and weekday never occurs — check the day-of-month and month fields.
+    </p>
+  </section>
+</div>
+
+<style is:global>
+  .cron-status {
+    padding: 1px 8px;
+    border-radius: 999px;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .cron-status[data-state='ok'] {
+    background: var(--tool-ok-soft);
+    color: var(--ok);
+  }
+
+  .cron-status[data-state='error'] {
+    background: var(--tool-danger-soft);
+    color: var(--tool-danger);
+  }
+
+  .cron-input-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 16px 10px;
+  }
+
+  .cron-prompt {
+    flex: none;
+    color: var(--accent);
+    font-family: var(--font-mono);
+    font-size: 0.95rem;
+    font-weight: 600;
+    user-select: none;
+  }
+
+  .cron-input {
+    flex: 1;
+    min-height: 42px;
+    padding: 8px 12px;
+    background: var(--bg);
+    font-family: var(--font-mono);
+    font-size: 0.94rem;
+    letter-spacing: 0.01em;
+  }
+
+  .cron-input.is-invalid {
+    border-color: var(--tool-danger);
+  }
+
+  .cron-presets {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px;
+    padding: 0 16px 12px;
+  }
+
+  .cron-presets-label {
+    margin-right: 2px;
+    color: var(--ink-faint);
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+  }
+
+  .cron-format-hint {
+    margin: 0;
+    padding: 10px 16px 12px;
+    border-top: 1px dashed var(--line);
+    color: var(--ink-faint);
+    font-size: 0.78rem;
+    line-height: 1.65;
+  }
+
+  .cron-errors {
+    padding: 10px 14px 10px 30px;
+  }
+
+  .cron-errors li + li {
+    margin-top: 4px;
+  }
+
+  .cron-summary-body {
+    padding: 16px;
+  }
+
+  .cron-desc {
+    margin: 0;
+    color: var(--ink);
+    font-size: 1.02rem;
+    font-weight: 500;
+    line-height: 1.55;
+  }
+
+  .cron-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+    gap: 1px;
+    margin-top: 14px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--line);
+  }
+
+  .cron-field {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+    padding: 10px 12px;
+    background: var(--surface);
+  }
+
+  .cron-field-name {
+    color: var(--ink-faint);
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .cron-field-raw {
+    overflow-wrap: anywhere;
+    color: var(--accent);
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+
+  .cron-field-meaning {
+    color: var(--ink-muted);
+    font-size: 0.74rem;
+    line-height: 1.45;
+  }
+
+  .cron-runs {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .cron-run {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 12px;
+    padding: 11px 16px;
+    border-bottom: 1px dashed var(--line);
+  }
+
+  .cron-run:last-child {
+    border-bottom: 0;
+  }
+
+  .cron-run-idx {
+    color: var(--accent);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 600;
+  }
+
+  .cron-run-time {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 0.83rem;
+    line-height: 1.5;
+  }
+
+  .cron-run-rel {
+    color: var(--ink-faint);
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    white-space: nowrap;
+  }
+
+  .cron-none {
+    padding: 14px 16px;
+  }
+
+  @media (max-width: 560px) {
+    .cron-run {
+      grid-template-columns: auto minmax(0, 1fr);
+      row-gap: 2px;
+    }
+
+    .cron-run-rel {
+      grid-column: 2;
+    }
+  }
+</style>
+
+<script>
+  import { formatOffsetLabel, parseCron, nextRuns, relativeHint } from './cron';
+  import type { ParsedCron } from './cron';
+
+  const root = document.querySelector<HTMLElement>('[data-cron-tool]');
+
+  if (root) {
+    const input = root.querySelector<HTMLInputElement>('[data-cron-input]')!;
+    const statusEl = root.querySelector<HTMLElement>('[data-cron-status]')!;
+    const errorBox = root.querySelector<HTMLUListElement>('[data-cron-errors]')!;
+    const descEl = root.querySelector<HTMLElement>('[data-cron-desc]')!;
+    const fieldsEl = root.querySelector<HTMLElement>('[data-cron-fields]')!;
+    const runsEl = root.querySelector<HTMLOListElement>('[data-cron-runs]')!;
+    const noneEl = root.querySelector<HTMLElement>('[data-cron-none]')!;
+    const nextMetaEl = root.querySelector<HTMLElement>('[data-cron-next-meta]')!;
+    const tzEl = root.querySelector<HTMLElement>('[data-cron-tz]')!;
+
+    const localTz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'local time';
+    const runFormatter = new Intl.DateTimeFormat('en-US', {
+      weekday: 'short',
+      month: 'short',
+      day: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    });
+
+    const formatRun = (date: Date): string => {
+      const map: Record<string, string> = {};
+      runFormatter.formatToParts(date).forEach((part) => {
+        map[part.type] = part.value;
+      });
+      return `${map.weekday}, ${map.month} ${map.day}, ${map.year} · ${map.hour}:${map.minute}`;
+    };
+
+    tzEl.textContent = `Times in ${localTz} (${formatOffsetLabel(new Date(), localTz)})`;
+
+    const renderFields = (parsed: ParsedCron): void => {
+      fieldsEl.replaceChildren();
+      parsed.fields.forEach((field) => {
+        const cell = document.createElement('div');
+        cell.className = 'cron-field';
+
+        const name = document.createElement('span');
+        name.className = 'cron-field-name';
+        name.textContent = field.label;
+
+        const raw = document.createElement('code');
+        raw.className = 'cron-field-raw';
+        raw.textContent = field.raw;
+
+        const meaning = document.createElement('span');
+        meaning.className = 'cron-field-meaning';
+        meaning.textContent = field.meaning;
+
+        cell.append(name, raw, meaning);
+        fieldsEl.append(cell);
+      });
+    };
+
+    const renderErrors = (items: string[]): void => {
+      errorBox.replaceChildren();
+      items.forEach((message) => {
+        const li = document.createElement('li');
+        li.textContent = message;
+        errorBox.append(li);
+      });
+      errorBox.hidden = items.length === 0;
+    };
+
+    const renderRuns = (parsed: ParsedCron): void => {
+      const now = new Date();
+      runsEl.replaceChildren();
+      noneEl.hidden = true;
+
+      const runs = nextRuns(parsed, now, 8);
+      nextMetaEl.textContent = runs.length === 0 ? 'none found' : `${runs.length} upcoming`;
+
+      if (runs.length === 0) {
+        noneEl.hidden = false;
+        return;
+      }
+
+      runs.forEach((run, i) => {
+        const li = document.createElement('li');
+        li.className = 'cron-run';
+
+        const idx = document.createElement('span');
+        idx.className = 'cron-run-idx';
+        idx.textContent = String(i + 1).padStart(2, '0');
+
+        const time = document.createElement('span');
+        time.className = 'cron-run-time';
+        time.textContent = formatRun(run);
+
+        const rel = document.createElement('span');
+        rel.className = 'cron-run-rel';
+        rel.textContent = relativeHint(now.getTime(), run.getTime());
+
+        li.append(idx, time, rel);
+        runsEl.append(li);
+      });
+    };
+
+    const render = (): void => {
+      const result = parseCron(input.value);
+
+      if (!result.ok) {
+        input.classList.add('is-invalid');
+        input.setAttribute('aria-invalid', 'true');
+        statusEl.textContent = 'Invalid';
+        statusEl.dataset.state = 'error';
+        renderErrors(result.errors.map((error) => `${error.field}: ${error.message}`));
+        descEl.textContent = 'Fix the error above to see the schedule and upcoming runs.';
+        fieldsEl.replaceChildren();
+        runsEl.replaceChildren();
+        noneEl.hidden = true;
+        nextMetaEl.textContent = '';
+        return;
+      }
+
+      input.classList.remove('is-invalid');
+      input.removeAttribute('aria-invalid');
+      statusEl.textContent = 'Valid';
+      statusEl.dataset.state = 'ok';
+      renderErrors([]);
+      descEl.textContent = result.description;
+      renderFields(result);
+      renderRuns(result);
+    };
+
+    input.addEventListener('input', render);
+
+    root.querySelectorAll<HTMLButtonElement>('[data-cron-preset]').forEach((button) => {
+      button.addEventListener('click', () => {
+        input.value = button.dataset.cronPreset ?? '';
+        render();
+        input.focus();
+      });
+    });
+
+    render();
+  }
+</script>

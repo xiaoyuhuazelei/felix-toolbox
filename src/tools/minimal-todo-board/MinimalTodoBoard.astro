@@ -1,0 +1,553 @@
+---
+import '../ui.css';
+---
+
+<div class="tool-ui todo-tool" data-todo-tool>
+  <section class="tu-panel" aria-labelledby="todo-input-title">
+    <div class="tu-panel-head">
+      <span id="todo-input-title">Board</span>
+      <span data-todo-total>0 tasks</span>
+    </div>
+
+    <div class="todo-add">
+      <label class="sr-only" for="todo-new">New task</label>
+      <input
+        id="todo-new"
+        class="tu-input"
+        data-todo-input
+        type="text"
+        placeholder="Add a task and press Enter…"
+        maxlength="200"
+        autocomplete="off"
+      />
+      <button class="tu-btn tu-btn-primary" type="button" data-todo-add>Add</button>
+    </div>
+
+    <p class="tu-error" data-todo-error role="alert" hidden></p>
+
+    <div class="todo-footer">
+      <button class="tu-btn tu-btn-sm" type="button" data-todo-clear-done disabled>
+        Clear done
+      </button>
+      <button class="tu-btn tu-btn-sm" type="button" data-todo-reset disabled>
+        Reset board
+      </button>
+      <p class="tu-note todo-shortcuts">
+        Enter adds a task. On a focused card: Enter edits, Delete removes, Alt + ←/→ moves between
+        columns, Alt + ↑/↓ reorders. Drag cards to reorder. Saved in this browser.
+      </p>
+    </div>
+  </section>
+
+  <div class="todo-board">
+    <section class="tu-panel todo-column" aria-labelledby="todo-col-todo">
+      <div class="tu-panel-head">
+        <span id="todo-col-todo">To do</span>
+        <span data-todo-count="todo">0</span>
+      </div>
+      <ul class="todo-list" data-todo-list="todo" aria-label="To do tasks"></ul>
+      <p class="todo-empty" data-todo-empty="todo">Nothing to do.</p>
+    </section>
+
+    <section class="tu-panel todo-column" aria-labelledby="todo-col-doing">
+      <div class="tu-panel-head">
+        <span id="todo-col-doing">In progress</span>
+        <span data-todo-count="doing">0</span>
+      </div>
+      <ul class="todo-list" data-todo-list="doing" aria-label="In progress tasks"></ul>
+      <p class="todo-empty" data-todo-empty="doing">Nothing in progress.</p>
+    </section>
+
+    <section class="tu-panel todo-column" aria-labelledby="todo-col-done">
+      <div class="tu-panel-head">
+        <span id="todo-col-done">Done</span>
+        <span data-todo-count="done">0</span>
+      </div>
+      <ul class="todo-list" data-todo-list="done" aria-label="Done tasks"></ul>
+      <p class="todo-empty" data-todo-empty="done">Nothing done yet.</p>
+    </section>
+  </div>
+</div>
+
+<style is:global>
+  .todo-add {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 14px 16px;
+  }
+
+  .todo-add .tu-input {
+    flex: 1 1 220px;
+  }
+
+  .todo-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 0 16px 14px;
+  }
+
+  .todo-shortcuts {
+    flex: 1 1 100%;
+    order: 2;
+  }
+
+  .todo-board {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: start;
+    gap: 12px;
+  }
+
+  .todo-column {
+    min-width: 0;
+  }
+
+  .todo-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 132px;
+    margin: 0;
+    padding: 12px;
+    list-style: none;
+  }
+
+  .todo-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 9px 10px;
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    background: var(--surface);
+    cursor: grab;
+    transition:
+      border-color 140ms ease,
+      box-shadow 140ms ease;
+  }
+
+  .todo-card:focus-visible {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+
+  .todo-card:active {
+    cursor: grabbing;
+  }
+
+  .todo-card.is-dragging {
+    opacity: 0.55;
+  }
+
+  .todo-card-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    color: var(--ink);
+    font-size: 0.84rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+
+  .todo-list[data-todo-list='done'] .todo-card-text {
+    color: var(--ink-faint);
+    text-decoration: line-through;
+  }
+
+  .todo-edit-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 4px 6px;
+    border: 1px solid var(--accent);
+    border-radius: 6px;
+    background: var(--bg);
+    color: var(--ink);
+    font: inherit;
+    font-size: 0.84rem;
+    line-height: 1.5;
+  }
+
+  .todo-edit-input:focus {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+
+  .todo-card-actions {
+    display: flex;
+    flex: none;
+    gap: 2px;
+  }
+
+  .todo-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--ink-faint);
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .todo-icon:hover:not(:disabled) {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .todo-icon[data-todo-action='delete']:hover {
+    background: var(--tool-danger-soft);
+    color: var(--tool-danger);
+  }
+
+  .todo-icon:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+
+  .todo-empty {
+    margin: 0;
+    padding: 0 14px 16px;
+    color: var(--ink-faint);
+    font-size: 0.78rem;
+  }
+
+  @media (max-width: 900px) {
+    .todo-board {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .todo-list {
+      min-height: 90px;
+    }
+  }
+</style>
+
+<script>
+  import {
+    COLUMNS,
+    STORAGE_KEY,
+    addTask,
+    clearDone,
+    countByColumn,
+    emptyBoard,
+    moveTask,
+    parseStoredBoard,
+    removeTask,
+    renameTask,
+    serializeBoard,
+  } from './todo';
+  import type { Board, BoardResult, Column, Task } from './todo';
+
+  const root = document.querySelector<HTMLElement>('[data-todo-tool]');
+
+  if (root) {
+    const input = root.querySelector<HTMLInputElement>('[data-todo-input]')!;
+    const addBtn = root.querySelector<HTMLButtonElement>('[data-todo-add]')!;
+    const errorEl = root.querySelector<HTMLElement>('[data-todo-error]')!;
+    const totalEl = root.querySelector<HTMLElement>('[data-todo-total]')!;
+    const clearBtn = root.querySelector<HTMLButtonElement>('[data-todo-clear-done]')!;
+    const resetBtn = root.querySelector<HTMLButtonElement>('[data-todo-reset]')!;
+    const lists: Record<Column, HTMLUListElement> = {
+      todo: root.querySelector<HTMLUListElement>('[data-todo-list="todo"]')!,
+      doing: root.querySelector<HTMLUListElement>('[data-todo-list="doing"]')!,
+      done: root.querySelector<HTMLUListElement>('[data-todo-list="done"]')!,
+    };
+    const empties: Record<Column, HTMLElement> = {
+      todo: root.querySelector<HTMLElement>('[data-todo-empty="todo"]')!,
+      doing: root.querySelector<HTMLElement>('[data-todo-empty="doing"]')!,
+      done: root.querySelector<HTMLElement>('[data-todo-empty="done"]')!,
+    };
+    const counts: Record<Column, HTMLElement> = {
+      todo: root.querySelector<HTMLElement>('[data-todo-count="todo"]')!,
+      doing: root.querySelector<HTMLElement>('[data-todo-count="doing"]')!,
+      done: root.querySelector<HTMLElement>('[data-todo-count="done"]')!,
+    };
+
+    const COLUMN_LABELS: Record<Column, string> = {
+      todo: 'To do',
+      doing: 'In progress',
+      done: 'Done',
+    };
+
+    let board: Board = loadBoard();
+    let dragId: string | null = null;
+    let editingId: string | null = null;
+
+    function loadBoard(): Board {
+      try {
+        return parseStoredBoard(localStorage.getItem(STORAGE_KEY));
+      } catch {
+        return emptyBoard();
+      }
+    }
+
+    function persist(): void {
+      try {
+        localStorage.setItem(STORAGE_KEY, serializeBoard(board));
+      } catch {
+        // Storage may be unavailable — the board still works for this visit.
+      }
+    }
+
+    function showError(message: string): void {
+      errorEl.textContent = message;
+      errorEl.hidden = false;
+    }
+
+    function apply(result: BoardResult): void {
+      if (!result.ok) {
+        showError(result.error);
+        return;
+      }
+      board = result.board;
+      errorEl.hidden = true;
+      persist();
+      render();
+    }
+
+    function iconButton(action: string, label: string, glyph: string, disabled = false): HTMLButtonElement {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'todo-icon';
+      button.dataset.todoAction = action;
+      button.textContent = glyph;
+      button.title = label;
+      button.setAttribute('aria-label', label);
+      button.disabled = disabled;
+      return button;
+    }
+
+    function createCard(task: Task): HTMLLIElement {
+      const card = document.createElement('li');
+      card.className = 'todo-card';
+      card.draggable = true;
+      card.tabIndex = 0;
+      card.dataset.todoId = task.id;
+      card.setAttribute('aria-label', `${task.title}, ${COLUMN_LABELS[task.column]}`);
+
+      const text = document.createElement('span');
+      text.className = 'todo-card-text';
+      text.textContent = task.title;
+
+      const actions = document.createElement('div');
+      actions.className = 'todo-card-actions';
+      const colIndex = COLUMNS.indexOf(task.column);
+      actions.append(
+        iconButton('edit', 'Edit task', '✎'),
+        iconButton('left', 'Move to previous column', '←', colIndex === 0),
+        iconButton('right', 'Move to next column', '→', colIndex === COLUMNS.length - 1),
+        iconButton('delete', 'Delete task', '×'),
+      );
+
+      card.append(text, actions);
+      return card;
+    }
+
+    function render(): void {
+      totalEl.textContent = `${board.tasks.length} task${board.tasks.length === 1 ? '' : 's'}`;
+      clearBtn.disabled = countByColumn(board, 'done') === 0;
+      resetBtn.disabled = board.tasks.length === 0;
+
+      COLUMNS.forEach((column) => {
+        const tasks = board.tasks.filter((task) => task.column === column);
+        counts[column].textContent = String(tasks.length);
+        empties[column].hidden = tasks.length > 0;
+        lists[column].replaceChildren(...tasks.map(createCard));
+      });
+      editingId = null;
+    }
+
+    function submitNew(): void {
+      apply(addTask(board, input.value));
+      input.value = '';
+    }
+
+    function startEdit(card: HTMLElement, id: string): void {
+      const task = board.tasks.find((item) => item.id === id);
+      const text = card.querySelector<HTMLElement>('.todo-card-text');
+      if (!task || !text || editingId) return;
+
+      editingId = id;
+      const editor = document.createElement('input');
+      editor.className = 'todo-edit-input';
+      editor.type = 'text';
+      editor.maxLength = 200;
+      editor.value = task.title;
+      editor.dataset.todoEditInput = id;
+      editor.setAttribute('aria-label', 'Edit task title');
+      text.replaceWith(editor);
+      editor.focus();
+      editor.select();
+    }
+
+    function commitEdit(editor: HTMLInputElement): void {
+      const id = editor.dataset.todoEditInput;
+      if (!id || editingId !== id) return;
+      editingId = null;
+      const result = renameTask(board, id, editor.value);
+      if (!result.ok) {
+        showError(result.error);
+        render(); // restore the original title so the user can try again
+        return;
+      }
+      apply(result);
+    }
+
+    function cancelEdit(): void {
+      editingId = null;
+      render();
+    }
+
+    function taskFor(card: HTMLElement): Task | undefined {
+      const id = card.dataset.todoId;
+      return board.tasks.find((task) => task.id === id);
+    }
+
+    addBtn.addEventListener('click', submitNew);
+    input.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        submitNew();
+      }
+    });
+
+    clearBtn.addEventListener('click', () => apply(clearDone(board)));
+    resetBtn.addEventListener('click', () => {
+      board = emptyBoard();
+      errorEl.hidden = true;
+      persist();
+      render();
+    });
+
+    root.addEventListener('click', (event) => {
+      const target = event.target as HTMLElement;
+      const button = target.closest<HTMLButtonElement>('[data-todo-action]');
+      const card = target.closest<HTMLElement>('[data-todo-id]');
+      if (!button || !card) return;
+
+      const task = taskFor(card);
+      if (!task) return;
+      const action = button.dataset.todoAction;
+
+      if (action === 'edit') {
+        startEdit(card, task.id);
+      } else if (action === 'delete') {
+        apply(removeTask(board, task.id));
+      } else if (action === 'left' || action === 'right') {
+        const next = COLUMNS[COLUMNS.indexOf(task.column) + (action === 'left' ? -1 : 1)];
+        if (next) apply(moveTask(board, task.id, next));
+      }
+    });
+
+    root.addEventListener('keydown', (event) => {
+      const target = event.target as HTMLElement;
+
+      // Editing input: Enter commits, Escape cancels.
+      if (target.matches('[data-todo-edit-input]')) {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          commitEdit(target as HTMLInputElement);
+        } else if (event.key === 'Escape') {
+          event.preventDefault();
+          cancelEdit();
+        }
+        return;
+      }
+
+      const card = target.closest<HTMLElement>('[data-todo-id]');
+      const task = card ? taskFor(card) : undefined;
+      if (!card || !task || target.matches('input, button')) return;
+
+      const id = task.id;
+      const colIndex = COLUMNS.indexOf(task.column);
+      const inColumn = board.tasks.filter((item) => item.column === task.column);
+      const position = inColumn.findIndex((item) => item.id === id);
+
+      if (event.altKey && event.key === 'ArrowLeft' && colIndex > 0) {
+        event.preventDefault();
+        apply(moveTask(board, id, COLUMNS[colIndex - 1]));
+      } else if (event.altKey && event.key === 'ArrowRight' && colIndex < COLUMNS.length - 1) {
+        event.preventDefault();
+        apply(moveTask(board, id, COLUMNS[colIndex + 1]));
+      } else if (event.altKey && event.key === 'ArrowUp' && position > 0) {
+        event.preventDefault();
+        apply(moveTask(board, id, task.column, position - 1));
+      } else if (event.altKey && event.key === 'ArrowDown' && position < inColumn.length - 1) {
+        event.preventDefault();
+        apply(moveTask(board, id, task.column, position + 1));
+      } else if (event.key === 'Enter') {
+        event.preventDefault();
+        startEdit(card, id);
+      } else if (event.key === 'Delete') {
+        event.preventDefault();
+        apply(removeTask(board, id));
+      }
+    });
+
+    root.addEventListener(
+      'blur',
+      (event) => {
+        const target = event.target as HTMLElement;
+        if (target.matches('[data-todo-edit-input]')) commitEdit(target as HTMLInputElement);
+      },
+      true,
+    );
+
+    root.addEventListener('dragstart', (event) => {
+      const target = event.target as HTMLElement;
+      const card = target.closest<HTMLElement>('[data-todo-id]');
+      if (!card) return;
+      dragId = card.dataset.todoId ?? null;
+      card.classList.add('is-dragging');
+      if (event.dataTransfer) {
+        event.dataTransfer.effectAllowed = 'move';
+        event.dataTransfer.setData('text/plain', dragId ?? '');
+      }
+    });
+
+    root.addEventListener('dragend', (event) => {
+      const target = event.target as HTMLElement;
+      target.closest<HTMLElement>('[data-todo-id]')?.classList.remove('is-dragging');
+      dragId = null;
+    });
+
+    COLUMNS.forEach((column) => {
+      const list = lists[column];
+      list.addEventListener('dragover', (event) => {
+        event.preventDefault();
+      });
+      list.addEventListener('drop', (event) => {
+        event.preventDefault();
+        if (!dragId) return;
+
+        const target = event.target as HTMLElement;
+        const overCard = target.closest<HTMLElement>('[data-todo-id]');
+        let index = board.tasks.filter((task) => task.column === column).length;
+
+        if (overCard && overCard.dataset.todoId !== dragId) {
+          index = Array.from(list.children).indexOf(overCard);
+          const source = board.tasks.find((task) => task.id === dragId);
+          if (source?.column === column) {
+            const sourceIndex = board.tasks
+              .filter((task) => task.column === column)
+              .findIndex((task) => task.id === dragId);
+            if (sourceIndex < index) index -= 1;
+          }
+        }
+        apply(moveTask(board, dragId, column, index));
+        dragId = null;
+      });
+    });
+
+    render();
+  }
+</script>

@@ -1,0 +1,299 @@
+/* ==========================================================================
+   Shared UI primitives for browser-only tools (src/tools/*)
+   Reads design tokens from src/styles/global.css; safe to load only on tool pages.
+   ========================================================================== */
+
+:root {
+  --tool-danger: #b42318;
+  --tool-danger-soft: rgba(180, 35, 24, 0.07);
+  --tool-ok-soft: rgba(31, 122, 85, 0.12);
+}
+
+:root[data-theme='dark'] {
+  --tool-danger: #ff9b93;
+  --tool-danger-soft: rgba(255, 155, 147, 0.1);
+  --tool-ok-soft: rgba(95, 208, 165, 0.14);
+}
+
+.tool-ui {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* Panels */
+.tu-panel {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.tu-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-muted);
+  color: var(--ink-faint);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.tu-panel-head > span:first-child {
+  color: var(--ink-soft);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.tu-panel-head > span:not(:first-child) {
+  color: var(--ink-faint);
+  letter-spacing: 0.01em;
+  text-transform: none;
+}
+
+.tu-label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--ink-faint);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.07em;
+  line-height: 1.5;
+  text-transform: uppercase;
+}
+
+/* Inputs */
+.tu-input,
+.tu-textarea,
+.tu-select {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  transition:
+    border-color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.tu-input::placeholder,
+.tu-textarea::placeholder {
+  color: var(--ink-faint);
+  opacity: 0.85;
+}
+
+.tu-input:focus,
+.tu-textarea:focus,
+.tu-select:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.tu-input.is-invalid,
+.tu-textarea.is-invalid {
+  border-color: var(--tool-danger);
+}
+
+.tu-textarea {
+  display: block;
+  min-height: 220px;
+  padding: 12px 14px;
+  resize: vertical;
+  font-family: var(--font-mono);
+  font-size: 0.83rem;
+  line-height: 1.68;
+  tab-size: 2;
+}
+
+.tu-textarea[readonly] {
+  color: var(--ink-soft);
+}
+
+.tu-select {
+  padding-right: 30px;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+
+/* Buttons */
+.tu-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 7px 13px;
+  border: 1px solid var(--line-strong);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
+}
+
+.tu-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.tu-btn-primary {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.tu-btn-primary:hover {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.tu-btn[disabled] {
+  border-color: var(--line);
+  background: var(--surface-muted);
+  color: var(--ink-faint);
+  cursor: not-allowed;
+}
+
+.tu-btn-sm {
+  min-height: 28px;
+  padding: 4px 9px;
+  border-radius: 7px;
+  font-size: 0.76rem;
+}
+
+.tu-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-muted);
+  font: inherit;
+  font-family: var(--font-mono);
+  font-size: 0.73rem;
+  line-height: 1.5;
+  cursor: pointer;
+  transition:
+    border-color 140ms ease,
+    color 140ms ease,
+    background-color 140ms ease;
+}
+
+.tu-chip:hover {
+  border-style: solid;
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.tu-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--ink-soft);
+  font-size: 0.86rem;
+  line-height: 1.4;
+  cursor: pointer;
+  user-select: none;
+}
+
+.tu-check input {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+/* Small copy button */
+.tu-copy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  padding: 4px 9px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--ink-muted);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  line-height: 1.5;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    border-color 140ms ease,
+    color 140ms ease,
+    background-color 140ms ease;
+}
+
+.tu-copy:hover {
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+
+.tu-copy.is-copied {
+  border-color: var(--ok);
+  background: var(--tool-ok-soft);
+  color: var(--ok);
+}
+
+/* Messages */
+.tu-error {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--tool-danger);
+  border-radius: 10px;
+  background: var(--tool-danger-soft);
+  color: var(--tool-danger);
+  font-size: 0.84rem;
+  line-height: 1.55;
+}
+
+.tu-note {
+  margin: 0;
+  color: var(--ink-faint);
+  font-size: 0.8rem;
+  line-height: 1.6;
+}
+
+.tu-mono {
+  font-family: var(--font-mono);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

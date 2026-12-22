@@ -1,0 +1,376 @@
+---
+import '../ui.css';
+---
+
+<div class="tool-ui b64-tool" data-b64-tool>
+  <div class="b64-bar">
+    <div class="b64-modes" role="group" aria-label="Direction">
+      <button class="b64-mode is-active" type="button" data-b64-mode="encode" aria-pressed="true">
+        Encode
+      </button>
+      <button class="b64-mode" type="button" data-b64-mode="decode" aria-pressed="false">
+        Decode
+      </button>
+    </div>
+    <label class="tu-check b64-urlsafe" data-b64-urlsafe-wrap>
+      <input type="checkbox" data-b64-urlsafe />
+      URL-safe alphabet
+    </label>
+  </div>
+
+  <p class="tu-error" data-b64-error hidden></p>
+
+  <div class="b64-grid">
+    <section class="tu-panel b64-panel" aria-label="Input">
+      <div class="tu-panel-head">
+        <span data-b64-in-label>Text (UTF-8)</span>
+        <span data-b64-in-meta></span>
+      </div>
+      <label class="sr-only" for="b64-input">Input</label>
+      <textarea
+        id="b64-input"
+        class="tu-textarea b64-area"
+        data-b64-input
+        spellcheck="false"
+        autocomplete="off"
+        placeholder="Type or paste text to encode…"
+      ></textarea>
+      <div class="b64-file-row" data-b64-file-row>
+        <label class="tu-btn tu-btn-sm b64-file-btn">
+          Encode a file
+          <input class="b64-file-input" type="file" data-b64-file />
+        </label>
+        <span class="b64-file-name" data-b64-file-name>No file selected — output becomes a data: URL</span>
+      </div>
+    </section>
+
+    <section class="tu-panel b64-panel" aria-label="Output">
+      <div class="tu-panel-head">
+        <span data-b64-out-label>Base64</span>
+        <span data-b64-out-meta></span>
+      </div>
+      <label class="sr-only" for="b64-output">Output</label>
+      <textarea
+        id="b64-output"
+        class="tu-textarea b64-area"
+        data-b64-output
+        readonly
+        spellcheck="false"
+        placeholder="Base64 output appears here."
+      ></textarea>
+      <div class="b64-actions">
+        <button class="tu-btn tu-btn-sm" type="button" data-b64-copy disabled>Copy output</button>
+        <button class="tu-btn tu-btn-sm" type="button" data-b64-swap disabled>Use output as input</button>
+      </div>
+    </section>
+  </div>
+
+  <p class="tu-note">
+    Everything runs locally in your browser. Encode handles UTF-8 text and files (as data: URLs);
+    decode accepts standard Base64, URL-safe Base64, and data: URLs.
+  </p>
+</div>
+
+<style is:global>
+  .b64-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 16px;
+  }
+
+  .b64-modes {
+    display: inline-flex;
+    overflow: hidden;
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    background: var(--surface);
+  }
+
+  .b64-mode {
+    min-height: 34px;
+    padding: 6px 16px;
+    border: 0;
+    background: transparent;
+    color: var(--ink-muted);
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition:
+      background-color 140ms ease,
+      color 140ms ease;
+  }
+
+  .b64-mode + .b64-mode {
+    border-left: 1px solid var(--line);
+  }
+
+  .b64-mode:hover {
+    color: var(--ink);
+  }
+
+  .b64-mode.is-active {
+    background: var(--ink);
+    color: var(--bg);
+  }
+
+  .b64-urlsafe {
+    padding: 5px 10px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+  }
+
+  .b64-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .b64-panel {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .b64-area {
+    flex: 1;
+    min-height: 220px;
+    border: 0;
+    border-radius: 0;
+    resize: vertical;
+  }
+
+  .b64-area:focus {
+    border-color: transparent;
+    box-shadow: inset 0 0 0 2px var(--accent);
+  }
+
+  .b64-file-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 10px;
+    padding: 10px 12px;
+    border-top: 1px dashed var(--line);
+    background: var(--surface-muted);
+  }
+
+  .b64-file-btn {
+    position: relative;
+    background: var(--surface);
+  }
+
+  .b64-file-btn:focus-within {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .b64-file-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .b64-file-name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    color: var(--ink-faint);
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    line-height: 1.5;
+  }
+
+  .b64-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px 12px;
+    border-top: 1px dashed var(--line);
+    background: var(--surface-muted);
+  }
+
+  .b64-actions .tu-btn {
+    background: var(--surface);
+  }
+
+  @media (max-width: 760px) {
+    .b64-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>
+
+<script>
+  import { decodeBase64, encodeText, formatBytes } from './base64';
+  import { copyText, flashCopied } from '../shared/clipboard';
+
+  const root = document.querySelector<HTMLElement>('[data-b64-tool]');
+
+  if (root) {
+    const modeButtons = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-b64-mode]'));
+    const urlSafeWrap = root.querySelector<HTMLElement>('[data-b64-urlsafe-wrap]')!;
+    const urlSafeEl = root.querySelector<HTMLInputElement>('[data-b64-urlsafe]')!;
+    const errorEl = root.querySelector<HTMLElement>('[data-b64-error]')!;
+    const inputEl = root.querySelector<HTMLTextAreaElement>('[data-b64-input]')!;
+    const outputEl = root.querySelector<HTMLTextAreaElement>('[data-b64-output]')!;
+    const inLabelEl = root.querySelector<HTMLElement>('[data-b64-in-label]')!;
+    const outLabelEl = root.querySelector<HTMLElement>('[data-b64-out-label]')!;
+    const inMetaEl = root.querySelector<HTMLElement>('[data-b64-in-meta]')!;
+    const outMetaEl = root.querySelector<HTMLElement>('[data-b64-out-meta]')!;
+    const fileRow = root.querySelector<HTMLElement>('[data-b64-file-row]')!;
+    const fileInput = root.querySelector<HTMLInputElement>('[data-b64-file]')!;
+    const fileNameEl = root.querySelector<HTMLElement>('[data-b64-file-name]')!;
+    const copyBtn = root.querySelector<HTMLButtonElement>('[data-b64-copy]')!;
+    const swapBtn = root.querySelector<HTMLButtonElement>('[data-b64-swap]')!;
+
+    let mode: 'encode' | 'decode' = 'encode';
+    let fileDataUrl: string | null = null;
+    let currentOutput = '';
+
+    const clearFile = (): void => {
+      fileDataUrl = null;
+      fileInput.value = '';
+      fileNameEl.textContent = 'No file selected — output becomes a data: URL';
+    };
+
+    const showError = (message: string | null): void => {
+      errorEl.hidden = !message;
+      errorEl.textContent = message ?? '';
+      inputEl.classList.toggle('is-invalid', Boolean(message));
+      if (message) inputEl.setAttribute('aria-invalid', 'true');
+      else inputEl.removeAttribute('aria-invalid');
+    };
+
+    const render = (): void => {
+      showError(null);
+      const value = inputEl.value;
+      let output = '';
+      let outMeta = '';
+      let inMeta = '';
+
+      if (mode === 'encode') {
+        inMeta = fileDataUrl ? 'File mode' : `${value.length} chars`;
+        if (fileDataUrl) {
+          output = fileDataUrl;
+          outMeta = `data URL · ${output.length} chars`;
+        } else if (value !== '') {
+          output = encodeText(value, urlSafeEl.checked);
+          outMeta = `${output.length} chars`;
+        }
+      } else {
+        inMeta = value.trim() ? `${value.replace(/\s+/g, '').length} Base64 chars` : '';
+        if (value.trim() !== '') {
+          const result = decodeBase64(value);
+          if (!result.ok) {
+            showError(result.error ?? 'Could not decode that value.');
+            output = '';
+            outMeta = '—';
+            inMetaEl.textContent = inMeta;
+            outMetaEl.textContent = outMeta;
+            outputEl.value = '';
+            currentOutput = '';
+            copyBtn.disabled = true;
+            swapBtn.disabled = true;
+            return;
+          }
+          output = result.text;
+          const mime = result.dataUrlMime ? ` · ${result.dataUrlMime}` : '';
+          outMeta = `${result.text.length} chars · ${formatBytes(result.byteLength)}${mime}`;
+        }
+      }
+
+      inputEl.classList.toggle('is-invalid', false);
+      outputEl.value = output;
+      currentOutput = output;
+      inMetaEl.textContent = inMeta;
+      outMetaEl.textContent = outMeta;
+      copyBtn.disabled = output === '';
+      swapBtn.disabled = output === '';
+    };
+
+    const setMode = (next: 'encode' | 'decode'): void => {
+      mode = next;
+      clearFile();
+
+      modeButtons.forEach((button) => {
+        const active = button.dataset.b64Mode === next;
+        button.classList.toggle('is-active', active);
+        button.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+
+      const encoding = next === 'encode';
+      urlSafeWrap.hidden = !encoding;
+      fileRow.hidden = !encoding;
+      inLabelEl.textContent = encoding ? 'Text (UTF-8)' : 'Base64';
+      outLabelEl.textContent = encoding ? 'Base64' : 'Decoded text (UTF-8)';
+      inputEl.placeholder = encoding
+        ? 'Type or paste text to encode…'
+        : 'Paste Base64, URL-safe Base64, or a data: URL…';
+      outputEl.placeholder = encoding
+        ? 'Base64 output appears here.'
+        : 'Decoded text appears here.';
+
+      render();
+    };
+
+    modeButtons.forEach((button) => {
+      button.addEventListener('click', () => {
+        const next = button.dataset.b64Mode === 'decode' ? 'decode' : 'encode';
+        if (next !== mode) setMode(next);
+      });
+    });
+
+    inputEl.addEventListener('input', () => {
+      if (fileDataUrl) clearFile();
+      render();
+    });
+
+    urlSafeEl.addEventListener('change', render);
+
+    fileInput.addEventListener('change', () => {
+      const file = fileInput.files?.[0];
+      if (!file) {
+        clearFile();
+        render();
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result !== 'string') return;
+        fileDataUrl = reader.result;
+        fileNameEl.textContent = `${file.name} · ${formatBytes(file.size)}`;
+        inputEl.value = '';
+        render();
+      };
+      reader.onerror = () => {
+        clearFile();
+        render();
+        showError('Could not read that file. Try another file.');
+      };
+      reader.readAsDataURL(file);
+    });
+
+    copyBtn.addEventListener('click', async () => {
+      if (!currentOutput) return;
+      const ok = await copyText(currentOutput);
+      if (ok) flashCopied(copyBtn, 'Copied');
+    });
+
+    swapBtn.addEventListener('click', () => {
+      if (!currentOutput) return;
+      const next = mode === 'encode' ? 'decode' : 'encode';
+      const nextInput = currentOutput;
+      inputEl.value = nextInput;
+      setMode(next);
+    });
+
+    setMode('encode');
+  }
+</script>

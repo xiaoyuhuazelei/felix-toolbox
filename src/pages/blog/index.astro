@@ -1,0 +1,160 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHead from '../../components/PageHead.astro';
+import type { PostCategory } from '../../data/posts';
+import {
+  plannedPosts,
+  postCategories,
+  postCategoryMeta,
+} from '../../data/posts';
+
+type FilterKey = 'all' | PostCategory;
+
+const countFor = (key: FilterKey) =>
+  key === 'all'
+    ? plannedPosts.length
+    : plannedPosts.filter((post) => post.category === key).length;
+
+const filters = [
+  { key: 'all' as FilterKey, label: 'All', count: countFor('all') },
+  ...postCategories.map((category) => ({
+    key: category as FilterKey,
+    label: postCategoryMeta[category].label,
+    count: countFor(category),
+  })),
+];
+
+const showingTemplate = 'Showing {n} of {total} planned notes';
+---
+
+<BaseLayout
+  title="Blog — Felix"
+  description="Planned notes on Go, backend systems, game servers, and tooling by Felix. The blog skeleton is ready; full articles are on the way."
+>
+  <PageHead
+    eyebrow="Blog"
+    title="Notes from the workbench."
+    description="Short write-ups on Go, backend systems, game servers, and the tools I build. The blog is being set up — here is what is planned first."
+  />
+
+  <section class="page-body">
+    <div class="container" data-blog-index>
+      <div class="filter-bar" role="group" aria-label="Filter notes by category">
+        {
+          filters.map((filter) => (
+            <button
+              class:list={['filter-btn', { 'is-active': filter.key === 'all' }]}
+              type="button"
+              data-filter={filter.key}
+              aria-pressed={filter.key === 'all' ? 'true' : 'false'}
+            >
+              {filter.label}
+              <span class="filter-count">{filter.count}</span>
+            </button>
+          ))
+        }
+      </div>
+
+      <p
+        class="filter-status"
+        data-filter-status
+        data-template={showingTemplate}
+        aria-live="polite"
+      >
+        {showingTemplate
+          .replace('{n}', String(plannedPosts.length))
+          .replace('{total}', String(plannedPosts.length))}
+      </p>
+
+      <div class="post-list">
+        {
+          plannedPosts.map((post) => (
+            <article class="post-row is-planned" data-post-item data-category={post.category}>
+              <div class="post-meta">
+                <span class="planned-pill">Planned</span>
+                <span class="post-cat">{postCategoryMeta[post.category].label}</span>
+              </div>
+
+              <div class="post-body">
+                <h3>{post.title}</h3>
+                <p class="post-desc">{post.description}</p>
+                <div class="post-foot">
+                  <span>{post.readTime}</span>
+                  <span class="post-note">Outline only · full article later</span>
+                </div>
+              </div>
+
+              <span class="post-num" aria-hidden="true">{post.id}</span>
+            </article>
+          ))
+        }
+      </div>
+
+      <p class="empty-state" data-filter-empty hidden>
+        No planned notes in this category yet.
+      </p>
+
+      <div class="blog-footnote">
+        <strong>Blog skeleton:</strong>
+        <span>Categories are set up and the list is ready. These four notes are planned first; full articles are not published yet.</span>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  // 博客分类筛选：当前列表是「计划中的笔记」骨架，筛选逻辑与 Tools 页一致。
+  const root = document.querySelector<HTMLElement>('[data-blog-index]');
+
+  if (root) {
+    const buttons = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-filter]'));
+    const items = Array.from(root.querySelectorAll<HTMLElement>('[data-post-item]'));
+    const status = root.querySelector<HTMLElement>('[data-filter-status]');
+    const empty = root.querySelector<HTMLElement>('[data-filter-empty]');
+    const total = items.length;
+
+    const applyFilter = (filter: string) => {
+      let shown = 0;
+
+      items.forEach((item) => {
+        const matches = filter === 'all' || item.dataset.category === filter;
+        item.hidden = !matches;
+        if (matches) shown += 1;
+      });
+
+      buttons.forEach((button) => {
+        const active = button.dataset.filter === filter;
+        button.classList.toggle('is-active', active);
+        button.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+
+      if (status) {
+        const template = status.dataset.template ?? '{n} of {total}';
+        status.textContent = template
+          .replace('{n}', String(shown))
+          .replace('{total}', String(total));
+      }
+
+      if (empty) empty.hidden = shown !== 0;
+    };
+
+    buttons.forEach((button) => {
+      button.addEventListener('click', () => {
+        const filter = button.dataset.filter ?? 'all';
+        applyFilter(filter);
+
+        if (filter === 'all') {
+          history.replaceState(null, '', `${location.pathname}${location.search}`);
+        } else {
+          history.replaceState(null, '', `#${filter}`);
+        }
+      });
+    });
+
+    // 支持直接访问 /blog/#go 这类带分类的链接
+    const initial = location.hash.replace(/^#/, '');
+    if (buttons.some((button) => button.dataset.filter === initial)) {
+      applyFilter(initial);
+    }
+  }
+</script>

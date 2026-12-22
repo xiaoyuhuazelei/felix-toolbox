@@ -1,0 +1,416 @@
+---
+import '../ui.css';
+---
+
+<div class="tool-ui inv-tool" data-inv-tool>
+  <section class="tu-panel" aria-labelledby="inv-state-title">
+    <div class="tu-panel-head">
+      <span id="inv-state-title">Inventory</span>
+      <span>inventory(id = 1, stock, version)</span>
+    </div>
+
+    <div class="inv-body">
+      <dl class="inv-stats">
+        <div class="inv-stat">
+          <dt>Stock</dt>
+          <dd data-inv-stock>3</dd>
+        </div>
+        <div class="inv-stat">
+          <dt>Orders placed</dt>
+          <dd data-inv-success>—</dd>
+        </div>
+        <div class="inv-stat">
+          <dt>Failed</dt>
+          <dd data-inv-fail>—</dd>
+        </div>
+      </dl>
+      <p class="inv-version">
+        Row version <code data-inv-version>0</code>
+      </p>
+
+      <div class="inv-modes" role="group" aria-label="Lock mode">
+        <button
+          class="inv-mode is-active"
+          type="button"
+          data-inv-mode="none"
+          aria-pressed="true"
+        >
+          No lock
+        </button>
+        <button class="inv-mode" type="button" data-inv-mode="pessimistic" aria-pressed="false">
+          Pessimistic lock
+        </button>
+        <button class="inv-mode" type="button" data-inv-mode="optimistic" aria-pressed="false">
+          Optimistic lock
+        </button>
+      </div>
+
+      <p class="inv-hint" data-inv-hint>
+        No lock: every request reads the stock before any write lands, so all five can pass the
+        check.
+      </p>
+
+      <div class="inv-actions">
+        <button class="tu-btn tu-btn-primary" type="button" data-inv-burst>
+          Concurrent orders (5 requests)
+        </button>
+        <button class="tu-btn" type="button" data-inv-reset>Reset stock</button>
+      </div>
+
+      <p class="inv-feedback" data-inv-feedback role="status" aria-live="polite" hidden></p>
+      <div class="inv-chips" data-inv-chips aria-label="Per-request results"></div>
+
+      <p class="tu-note inv-note">
+        No lock loses updates and oversells; a pessimistic lock queues the requests and is safe but
+        slower; an optimistic lock retries only on version conflicts and works best when conflicts
+        are rare.
+      </p>
+    </div>
+  </section>
+</div>
+
+<style is:global>
+  .inv-body {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 16px;
+  }
+
+  .inv-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin: 0;
+  }
+
+  .inv-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface-muted);
+  }
+
+  .inv-stat dt {
+    color: var(--ink-faint);
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .inv-stat dd {
+    margin: 0;
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 1.35rem;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+
+  .inv-version {
+    margin: -4px 0 0;
+    color: var(--ink-faint);
+    font-size: 0.76rem;
+  }
+
+  .inv-version code {
+    color: var(--ink-soft);
+    font-family: var(--font-mono);
+  }
+
+  .inv-modes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 4px;
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    background: var(--surface-muted);
+  }
+
+  .inv-mode {
+    flex: 1 1 120px;
+    min-height: 34px;
+    padding: 6px 10px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--ink-soft);
+    font: inherit;
+    font-size: 0.79rem;
+    font-weight: 600;
+    line-height: 1.3;
+    cursor: pointer;
+    transition:
+      background-color 140ms ease,
+      border-color 140ms ease,
+      color 140ms ease;
+  }
+
+  .inv-mode:hover {
+    border-color: var(--line-strong);
+    color: var(--ink);
+  }
+
+  .inv-mode.is-active {
+    border-color: var(--line-strong);
+    background: var(--surface);
+    color: var(--accent);
+  }
+
+  .inv-mode[disabled] {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+
+  .inv-hint {
+    margin: -4px 0 0;
+    color: var(--ink-faint);
+    font-size: 0.79rem;
+    line-height: 1.6;
+  }
+
+  .inv-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .inv-feedback {
+    margin: 0;
+    padding: 10px 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    background: var(--surface-muted);
+    color: var(--ink-soft);
+    font-size: 0.84rem;
+    line-height: 1.55;
+  }
+
+  .inv-feedback.is-ok {
+    border-color: var(--ok);
+    background: var(--tool-ok-soft);
+    color: var(--ok);
+  }
+
+  .inv-feedback.is-info {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .inv-feedback.is-bad {
+    border-color: var(--tool-danger);
+    background: var(--tool-danger-soft);
+    color: var(--tool-danger);
+  }
+
+  .inv-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .inv-chips:empty {
+    display: none;
+  }
+
+  .inv-chip {
+    padding: 4px 9px;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    color: var(--ink-soft);
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    line-height: 1.5;
+  }
+
+  .inv-chip.is-ok {
+    border-color: var(--ok);
+    background: var(--tool-ok-soft);
+    color: var(--ok);
+  }
+
+  .inv-chip.is-warn {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .inv-chip.is-bad {
+    border-color: var(--tool-danger);
+    background: var(--tool-danger-soft);
+    color: var(--tool-danger);
+  }
+
+  @media (max-width: 520px) {
+    .inv-stats {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>
+
+<script>
+  import { DEFAULT_STOCK, runBurst } from './logic';
+  import type { LockMode, RequestOutcome } from './logic';
+
+  const root = document.querySelector<HTMLElement>('[data-inv-tool]');
+
+  if (root) {
+    const stockEl = root.querySelector<HTMLElement>('[data-inv-stock]')!;
+    const successEl = root.querySelector<HTMLElement>('[data-inv-success]')!;
+    const failEl = root.querySelector<HTMLElement>('[data-inv-fail]')!;
+    const versionEl = root.querySelector<HTMLElement>('[data-inv-version]')!;
+    const hintEl = root.querySelector<HTMLElement>('[data-inv-hint]')!;
+    const feedbackEl = root.querySelector<HTMLElement>('[data-inv-feedback]')!;
+    const chipsEl = root.querySelector<HTMLElement>('[data-inv-chips]')!;
+    const burstBtn = root.querySelector<HTMLButtonElement>('[data-inv-burst]')!;
+    const resetBtn = root.querySelector<HTMLButtonElement>('[data-inv-reset]')!;
+    const modeBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-inv-mode]'));
+
+    const HINTS: Record<LockMode, string> = {
+      none: 'No lock: every request reads the stock before any write lands, so all five can pass the check.',
+      pessimistic: 'Pessimistic lock: each order takes the write lock first, so the five requests queue up behind it.',
+      optimistic: 'Optimistic lock: an order writes only if the version still matches; losers retry.',
+    };
+
+    let mode: LockMode = 'none';
+    let stock = DEFAULT_STOCK;
+    let version = 0;
+    let running = false;
+
+    function renderState(): void {
+      stockEl.textContent = String(stock);
+      versionEl.textContent = String(version);
+    }
+
+    function setMode(next: LockMode): void {
+      mode = next;
+      modeBtns.forEach((button) => {
+        const active = button.dataset.invMode === mode;
+        button.classList.toggle('is-active', active);
+        button.setAttribute('aria-pressed', String(active));
+      });
+      hintEl.textContent = HINTS[mode];
+    }
+
+    function setBusy(busy: boolean): void {
+      burstBtn.disabled = busy;
+      resetBtn.disabled = busy;
+      modeBtns.forEach((button) => {
+        button.disabled = busy;
+      });
+    }
+
+    function showFeedback(text: string, tone: 'ok' | 'info' | 'bad'): void {
+      feedbackEl.textContent = text;
+      feedbackEl.className = `inv-feedback is-${tone}`;
+      feedbackEl.hidden = false;
+    }
+
+    function renderChips(outcomes: RequestOutcome[]): void {
+      chipsEl.replaceChildren();
+      outcomes.forEach((outcome) => {
+        const chip = document.createElement('span');
+        chip.title = outcome.message;
+
+        if (outcome.status === 'ok') {
+          chip.className = 'inv-chip is-ok';
+          chip.textContent = `#${outcome.index + 1} OK${outcome.attempts > 1 ? ` · ${outcome.attempts} tries` : ''}`;
+        } else if (outcome.status === 'conflict') {
+          chip.className = 'inv-chip is-warn';
+          chip.textContent = `#${outcome.index + 1} Conflict`;
+        } else {
+          chip.className = 'inv-chip is-bad';
+          chip.textContent = `#${outcome.index + 1} Out of stock`;
+        }
+        chipsEl.append(chip);
+      });
+    }
+
+    async function runConcurrentOrders(): Promise<void> {
+      if (running) return;
+      running = true;
+      setBusy(true);
+      feedbackEl.hidden = true;
+      chipsEl.replaceChildren();
+
+      try {
+        const beforeStock = stock;
+        const result = await runBurst(mode, { startStock: stock, startVersion: version });
+        stock = result.final.stock;
+        version = result.final.version;
+        renderState();
+
+        const success = result.outcomes.filter((outcome) => outcome.ok).length;
+        const fail = result.outcomes.length - success;
+        successEl.textContent = String(success);
+        failEl.textContent = String(fail);
+        renderChips(result.outcomes);
+
+        const retries = result.outcomes.reduce(
+          (total, outcome) => total + Math.max(0, outcome.attempts - 1),
+          0,
+        );
+
+        if (mode === 'none') {
+          if (success > beforeStock) {
+            showFeedback(
+              `No lock + concurrency: stock was ${beforeStock} but ${success} orders succeeded → oversold. Final stock: ${stock}.`,
+              'bad',
+            );
+          } else {
+            showFeedback(
+              `No lock: ${success} orders placed, ${fail} failed. Final stock: ${stock}.`,
+              'info',
+            );
+          }
+        } else if (mode === 'pessimistic') {
+          showFeedback(
+            `Pessimistic lock: ${success} orders placed, ${fail} failed. Final stock: ${stock}.`,
+            'ok',
+          );
+        } else {
+          showFeedback(
+            `Optimistic lock: ${success} orders placed, ${fail} failed. Final stock: ${stock}. Retries after version conflicts: ${retries}.`,
+            'ok',
+          );
+        }
+      } finally {
+        running = false;
+        setBusy(false);
+      }
+    }
+
+    function resetInventory(): void {
+      if (running) return;
+      stock = DEFAULT_STOCK;
+      version = 0;
+      successEl.textContent = '—';
+      failEl.textContent = '—';
+      chipsEl.replaceChildren();
+      feedbackEl.hidden = true;
+      renderState();
+      showFeedback(`Inventory reset to ${DEFAULT_STOCK} units, version 0.`, 'info');
+    }
+
+    burstBtn.addEventListener('click', () => {
+      void runConcurrentOrders();
+    });
+    resetBtn.addEventListener('click', resetInventory);
+    modeBtns.forEach((button) => {
+      button.addEventListener('click', () => {
+        const next = button.dataset.invMode as LockMode | undefined;
+        if (next && !running) setMode(next);
+      });
+    });
+
+    renderState();
+    setMode('none');
+  }
+</script>

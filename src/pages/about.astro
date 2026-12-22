@@ -1,0 +1,109 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHead from '../components/PageHead.astro';
+import { principles, profile, site, siteNotes } from '../data/site';
+
+const isExternal = (url: string) => /^https?:\/\//i.test(url);
+---
+
+<BaseLayout
+  title="About — Felix"
+  description="About Felix: a backend engineer building small, solid, useful tools and backend demos for developers."
+>
+  <PageHead
+    eyebrow="About"
+    title="Backend engineer. Tool builder."
+    description="I'm Felix. I like software that stays small, behaves predictably, and earns its place in a workflow."
+  />
+
+  <div class="page-body">
+    <div class="container">
+      <div class="about-grid">
+        <div class="about-copy">
+          {profile.bio.map((paragraph) => <p>{paragraph}</p>)}
+        </div>
+
+        <aside class="facts-card" aria-label="Quick facts">
+          <p class="facts-title">Quick facts</p>
+
+          <dl class="facts-list">
+            {
+              profile.facts.map((fact) => (
+                <div>
+                  <dt>{fact.label}</dt>
+                  <dd>{fact.value}</dd>
+                </div>
+              ))
+            }
+          </dl>
+
+          <div class="facts-actions">
+            <a class="btn btn-primary btn-sm" href={`mailto:${site.email}`}>
+              Email Felix
+              <span class="btn-arrow" aria-hidden="true">↗</span>
+            </a>
+
+            <div class="social-list">
+              {
+                site.socials.map((social) => (
+                  <a
+                    class="social-link"
+                    href={social.url}
+                    target={isExternal(social.url) ? '_blank' : undefined}
+                    rel={isExternal(social.url) ? 'noopener noreferrer' : undefined}
+                  >
+                    {social.label}
+                    {isExternal(social.url) && <span aria-hidden="true">↗</span>}
+                  </a>
+                ))
+              }
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      <section class="about-subsection" aria-labelledby="principles-title">
+        <div class="section-head">
+          <div>
+            <p class="section-label">Philosophy</p>
+            <h2 class="section-title" id="principles-title">Build small, solid, useful things.</h2>
+          </div>
+        </div>
+
+        <div class="principles-grid">
+          {
+            principles.map((principle, index) => (
+              <article class="principle-card">
+                <span class="principle-num" aria-hidden="true">
+                  {String(index + 1).padStart(2, '0')}
+                </span>
+                <h3>{principle.title}</h3>
+                <p>{principle.description}</p>
+              </article>
+            ))
+          }
+        </div>
+      </section>
+
+      <section class="about-subsection" aria-labelledby="site-title">
+        <div class="section-head">
+          <div>
+            <p class="section-label">About this site</p>
+            <h2 class="section-title" id="site-title">Static by default. Small on purpose.</h2>
+          </div>
+        </div>
+
+        <div class="site-note">
+          {
+            siteNotes.map((note) => (
+              <div class="site-note-item">
+                <h3>{note.title}</h3>
+                <p>{note.text}</p>
+              </div>
+            ))
+          }
+        </div>
+      </section>
+    </div>
+  </div>
+</BaseLayout>

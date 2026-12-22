@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% block title %}幂等请求演示 · 后端原理交互演示{% endblock %}
+
+{% block content %}
+<h1 class="page-title">幂等请求演示</h1>
+<p class="page-lede">
+  提交订单时带一个唯一的 <code>idempotency_key</code>：同一个 key 重复发送，只会生成一条订单。
+</p>
+
+<section class="panel">
+  <div class="btn-row">
+    <button id="btn-submit" class="btn btn-primary" type="button">提交订单</button>
+    <button id="btn-resend" class="btn" type="button" disabled>重复发送同一请求</button>
+    <button id="btn-new" class="btn" type="button">换新请求</button>
+  </div>
+
+  <div class="key-row">
+    <span class="key-label">当前请求 key</span>
+    <code id="current-key" class="key-value">尚未发送</code>
+  </div>
+
+  <p id="feedback" class="alert" role="status" hidden></p>
+</section>
+
+<section class="panel">
+  <div class="panel-head">
+    <h2>订单表 <code>orders</code></h2>
+    <span class="muted" id="order-count">0 条记录</span>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>idempotency_key</th>
+          <th>amount</th>
+          <th>created_at</th>
+        </tr>
+      </thead>
+      <tbody id="orders-body"></tbody>
+    </table>
+  </div>
+  <p id="orders-empty" class="empty">还没有订单，点上面的“提交订单”。</p>
+</section>
+
+<p class="note">
+  为什么需要幂等：网络超时重试、用户连点，都会让同一个请求到达多次。给请求带上唯一的 idempotency_key，用数据库唯一约束兜底，重复请求直接返回已有订单，就不会重复建单或重复扣款。
+</p>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    const AMOUNT = 99;
+
+    const els = {
+      submit: document.getElementById('btn-submit'),
+      resend: document.getElementById('btn-resend'),
+      fresh: document.getElementById('btn-new'),
+      key: document.getElementById('current-key'),
+      feedback: document.getElementById('feedback'),
+      body: document.getElementById('orders-body'),
+      empty: document.getElementById('orders-empty'),
+      count: document.getElementById('order-count'),
+    };
+
+    let currentKey = null;
+    let busy = false;
+
+    function newKey() {
+      if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+        return window.crypto.randomUUID();
+      }
+      return 'key-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+    }
+
+    function setBusy(value) {
+      busy = value;
+      els.submit.disabled = value;
+      els.fresh.disabled = value;
+      els.resend.disabled = value || !currentKey;
+    }
+
+    function showFeedback(text, tone) {
+      els.feedback.textContent = text;
+      els.feedback.className = 'alert is-' + tone;
+      els.feedback.hidden = false;
+    }
+
+    function hideFeedback() {
+      els.feedback.hidden = true;
+    }
+
+    function renderOrders(orders, highlightId) {
+      els.body.replaceChildren();
+      els.empty.hidden = orders.length > 0;
+      els.count.textContent = orders.length + ' 条记录';
+
+      orders.forEach(function (order) {
+        const tr = document.createElement('tr');
+        if (order.id === highlightId) tr.className = 'is-last';
+
+        const idCell = document.createElement('td');
+        idCell.textContent = String(order.id);
+        tr.appendChild(idCell);
+
+        const keyCell = document.createElement('td');
+        const code = document.createElement('code');
+        code.className = 'key-cell';
+        code.textContent = order.idempotency_key;
+        keyCell.appendChild(code);
+        tr.appendChild(keyCell);
+
+        const amountCell = document.createElement('td');
+        amountCell.textContent = String(order.amount);
+        tr.appendChild(amountCell);
+
+        const timeCell = document.createElement('td');
+        timeCell.className = 'time-cell';
+        timeCell.textContent = order.created_at;
+        tr.appendChild(timeCell);
+
+        els.body.appendChild(tr);
+      });
+    }
+
+    async function loadOrders(highlightId) {
+      const res = await fetch('/demo/idempotency/orders');
+      const data = await res.json();
+      renderOrders(data.orders || [], highlightId);
+    }
+
+    async function sendOrder(key) {
+      const res = await fetch('/demo/idempotency/order', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ idempotency_key: key, amount: AMOUNT }),
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.json();
+    }
+
+    async function send(freshKey) {
+      if (busy) return;
+      if (!freshKey && !currentKey) return;
+
+      const key = freshKey ? newKey() : currentKey;
+      setBusy(true);
+      hideFeedback();
+
+      try {
+        const data = await sendOrder(key);
+        currentKey = key;
+        els.key.textContent = key;
+
+        if (data.created) {
+          showFeedback('订单已创建：#' + data.order.id + '（新记录）', 'ok');
+        } else if (data.duplicate) {
+          showFeedback('命中幂等，返回已有订单：#' + data.order.id + '（没有新建）', 'info');
+        } else {
+          showFeedback(data.message || '请求失败', 'bad');
+        }
+
+        await loadOrders(data.order ? data.order.id : null);
+      } catch (err) {
+        showFeedback('请求失败：' + err.message, 'bad');
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    els.submit.addEventListener('click', function () {
+      send(true);
+    });
+
+    els.fresh.addEventListener('click', function () {
+      send(true);
+    });
+
+    els.resend.addEventListener('click', function () {
+      send(false);
+    });
+
+    loadOrders(null).catch(function (err) {
+      showFeedback('加载订单失败：' + err.message, 'bad');
+    });
+  })();
+</script>
+{% endblock %}

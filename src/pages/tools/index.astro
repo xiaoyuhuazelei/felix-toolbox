@@ -1,0 +1,152 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHead from '../../components/PageHead.astro';
+import ToolCard from '../../components/ToolCard.astro';
+import {
+  countToolsByType,
+  toolTypeMeta,
+  toolTypes,
+  tools,
+} from '../../data/tools';
+
+const filters = [
+  { key: 'all', label: 'All', count: tools.length },
+  ...toolTypes.map((type) => ({
+    key: type,
+    label: toolTypeMeta[type].label,
+    count: countToolsByType(type),
+  })),
+];
+
+const showingTemplate = 'Showing {n} of {total} tools';
+---
+
+<BaseLayout
+  title="Tools — Felix"
+  description="The full toolbox: twelve small developer tools across client-side utilities, SQLite demos, and backend demos."
+>
+  <PageHead
+    eyebrow="Tools"
+    title="The whole toolbox."
+    description="Twelve small tools for everyday developer work. Filter by type, then open any card for its page and current build status."
+  />
+
+  <section class="page-body">
+    <div class="container" data-tools-index>
+      <div class="filter-bar" role="group" aria-label="Filter tools by type">
+        {
+          filters.map((filter) => (
+            <button
+              class:list={['filter-btn', { 'is-active': filter.key === 'all' }]}
+              type="button"
+              data-filter={filter.key}
+              aria-pressed={filter.key === 'all' ? 'true' : 'false'}
+            >
+              {filter.label}
+              <span class="filter-count">{filter.count}</span>
+            </button>
+          ))
+        }
+      </div>
+
+      <p
+        class="filter-status"
+        data-filter-status
+        data-template={showingTemplate}
+        aria-live="polite"
+      >
+        {showingTemplate.replace('{n}', String(tools.length)).replace('{total}', String(tools.length))}
+      </p>
+
+      <div class="tool-grid">
+        {tools.map((tool) => <ToolCard tool={tool} />)}
+      </div>
+
+      <p class="empty-state" data-filter-empty hidden>
+        No tools in this track yet. New ones are on the way.
+      </p>
+
+      <div class="tool-legend" aria-label="What the tool labels mean">
+        {
+          toolTypes.map((type) => (
+            <div class="legend-item">
+              <span class:list={['tool-tag', `is-${type}`]}>
+                <span class="tag-dot" aria-hidden="true" />
+                {toolTypeMeta[type].label}
+              </span>
+              <p>{toolTypeMeta[type].description}</p>
+            </div>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  // Tools 页的类型筛选：纯前端、无刷新；未执行 JS 时默认展示全部工具。
+  const root = document.querySelector<HTMLElement>('[data-tools-index]');
+
+  if (root) {
+    const buttons = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-filter]'));
+    const cards = Array.from(root.querySelectorAll<HTMLElement>('[data-tool-card]'));
+    const status = root.querySelector<HTMLElement>('[data-filter-status]');
+    const empty = root.querySelector<HTMLElement>('[data-filter-empty]');
+    const total = cards.length;
+
+    const applyFilter = (filter: string) => {
+      let shown = 0;
+
+      cards.forEach((card) => {
+        const matches = filter === 'all' || card.dataset.toolType === filter;
+        card.hidden = !matches;
+        if (matches) shown += 1;
+      });
+
+      buttons.forEach((button) => {
+        const active = button.dataset.filter === filter;
+        button.classList.toggle('is-active', active);
+        button.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+
+      if (status) {
+        const template = status.dataset.template ?? '{n} of {total}';
+        status.textContent = template
+          .replace('{n}', String(shown))
+          .replace('{total}', String(total));
+      }
+
+      if (empty) empty.hidden = shown !== 0;
+    };
+
+    buttons.forEach((button) => {
+      button.addEventListener('click', () => {
+        const filter = button.dataset.filter ?? 'all';
+        applyFilter(filter);
+
+        // 把当前筛选写入 URL hash，刷新或分享后仍保持同一类型
+        if (filter === 'all') {
+          history.replaceState(null, '', `${location.pathname}${location.search}`);
+        } else {
+          history.replaceState(null, '', `#${filter}`);
+        }
+      });
+    });
+
+    // 支持直接访问 /tools/#client 这类带筛选的链接
+    const initial = location.hash.replace(/^#/, '');
+    if (buttons.some((button) => button.dataset.filter === initial)) {
+      applyFilter(initial);
+    }
+
+    // 同页内手动改 hash（前进/后退、粘贴新 hash）时同步筛选状态
+    window.addEventListener('hashchange', () => {
+      const next = location.hash.replace(/^#/, '');
+      if (buttons.some((button) => button.dataset.filter === next)) {
+        applyFilter(next);
+      } else if (next === '') {
+        applyFilter('all');
+      }
+    });
+  }
+</script>

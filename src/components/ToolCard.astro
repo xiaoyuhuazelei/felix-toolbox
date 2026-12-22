@@ -1,0 +1,41 @@
+---
+import type { Tool } from '../data/tools';
+import { formatToolIndex, toolTypeMeta } from '../data/tools';
+
+interface Props {
+  tool: Tool;
+}
+
+const { tool } = Astro.props;
+const type = toolTypeMeta[tool.type];
+const href = `/tools/${tool.slug}/`;
+const isLive = Boolean(tool.live);
+const statusLabel = isLive ? 'Live now' : tool.existing ? 'Prototype exists' : 'Coming soon';
+---
+
+<article class="tool-card" data-tool-card data-tool-type={tool.type}>
+  <div class="tool-card-top">
+    <span class="tool-index">{formatToolIndex(tool.index)}</span>
+    <span class:list={['tool-tag', `is-${tool.type}`]}>
+      <span class="tag-dot" aria-hidden="true"></span>
+      {type.label}
+    </span>
+  </div>
+
+  <h3>
+    <a href={href}>{tool.name}</a>
+  </h3>
+  <p class="tool-zh" lang="zh-CN">{tool.nameZh}</p>
+  <p class="tool-desc">{tool.description}</p>
+
+  <div class="tool-card-foot">
+    <span class:list={['tool-status', { 'is-live': isLive, 'is-existing': !isLive && tool.existing }]}>
+      <span class="status-dot" aria-hidden="true"></span>
+      {statusLabel}
+    </span>
+    <span class="tool-open" aria-hidden="true">
+      Open page
+      <span class="tool-open-arrow">→</span>
+    </span>
+  </div>
+</article>

@@ -1,0 +1,41 @@
+# build output
+dist/
+.astro/
+
+# dependencies
+node_modules/
+
+# logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# environment
+.env
+.env.*
+!.env.example
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Cloudflare / Wrangler
+.wrangler/
+
+# WorkBuddy project data and deployment markers
+.workbuddy/
+.wbapp_*.genie
+
+# Python / FastAPI reference demos (backend-demos/)
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+backend-demos/demo.db
+backend-demos/demo.db-*
+backend-demos/demo.db.*
+

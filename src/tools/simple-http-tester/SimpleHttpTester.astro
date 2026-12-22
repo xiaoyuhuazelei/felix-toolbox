@@ -1,0 +1,872 @@
+---
+import '../ui.css';
+---
+
+<div class="tool-ui http-tool" data-http-tool>
+  <section class="tu-panel" aria-labelledby="http-compose-title">
+    <div class="tu-panel-head">
+      <span id="http-compose-title">Request</span>
+      <span data-http-mode-label>Mock mode · offline</span>
+    </div>
+
+    <div class="http-compose">
+      <div class="http-mode-row">
+        <span class="tu-label">Mode</span>
+        <div class="http-segmented" role="group" aria-label="Request mode">
+          <button class="http-seg is-active" type="button" data-http-mode="mock" aria-pressed="true">
+            Mock (offline)
+          </button>
+          <button class="http-seg" type="button" data-http-mode="live" aria-pressed="false">
+            Live (fetch)
+          </button>
+        </div>
+      </div>
+
+      <div class="http-url-row">
+        <select class="tu-select http-method" data-http-method aria-label="HTTP method">
+          <option value="GET">GET</option>
+          <option value="POST">POST</option>
+          <option value="PUT">PUT</option>
+          <option value="PATCH">PATCH</option>
+          <option value="DELETE">DELETE</option>
+        </select>
+        <input
+          class="tu-input http-url"
+          data-http-url
+          type="url"
+          placeholder="https://example.com/api/health"
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <button class="tu-btn tu-btn-primary" type="button" data-http-send>Send</button>
+      </div>
+
+      <p class="http-live-note" data-http-live-note hidden>
+        Live mode uses your browser's <code>fetch</code>. The target must allow CORS; blocked
+        requests show a friendly error below.
+      </p>
+
+      <div class="http-sections">
+        <div class="http-section">
+          <div class="http-section-head">
+            <span class="tu-label">Headers</span>
+            <button class="tu-btn tu-btn-sm" type="button" data-http-add-header>+ Add</button>
+          </div>
+          <div class="http-rows" data-http-headers></div>
+        </div>
+
+        <div class="http-section">
+          <div class="http-section-head">
+            <span class="tu-label">Query params</span>
+            <button class="tu-btn tu-btn-sm" type="button" data-http-add-query>+ Add</button>
+          </div>
+          <div class="http-rows" data-http-query></div>
+        </div>
+
+        <div class="http-section" data-http-body-section>
+          <div class="http-section-head">
+            <span class="tu-label">Body</span>
+            <button class="tu-btn tu-btn-sm" type="button" data-http-format>Format JSON</button>
+          </div>
+          <textarea
+            class="tu-textarea http-body"
+            data-http-body
+            placeholder={'{\n  "name": "example"\n}'}
+            spellcheck="false"></textarea>
+        </div>
+      </div>
+
+      <p class="tu-error" data-http-error role="alert" hidden></p>
+
+      <p class="tu-note">
+        Mock mode echoes your request locally with a deterministic response — no network, no CORS.
+        Try <code>/error/404</code> or <code>/error/500</code> paths to see other status codes.
+      </p>
+    </div>
+  </section>
+
+  <section class="tu-panel" aria-labelledby="http-response-title">
+    <div class="tu-panel-head">
+      <span id="http-response-title">Response</span>
+      <span data-http-response-meta>Waiting to send</span>
+    </div>
+
+    <p class="http-placeholder" data-http-placeholder>
+      Configure a request above and press Send to inspect the response here.
+    </p>
+
+    <div class="http-response" data-http-response hidden>
+      <div class="http-status-row">
+        <span class="http-status" data-http-status>—</span>
+        <span class="http-status-text" data-http-status-text>—</span>
+        <span class="http-stat" data-http-timing>—</span>
+        <span class="http-stat" data-http-size>—</span>
+        <button class="tu-copy" type="button" data-http-copy-response>Copy body</button>
+      </div>
+
+      <div class="http-response-head">
+        <span class="tu-label">Response headers</span>
+      </div>
+      <div class="http-headers" data-http-response-headers></div>
+
+      <div class="http-response-head">
+        <span class="tu-label">Body</span>
+        <span class="http-body-kind" data-http-body-kind></span>
+      </div>
+      <pre class="http-response-body" data-http-response-body></pre>
+    </div>
+  </section>
+
+  <section class="tu-panel" aria-labelledby="http-saved-title">
+    <div class="tu-panel-head">
+      <span id="http-saved-title">Saved requests</span>
+      <span data-http-saved-count>0 saved</span>
+    </div>
+
+    <div class="http-save-row">
+      <input
+        class="tu-input"
+        data-http-save-name
+        type="text"
+        placeholder="Name this request…"
+        maxlength="60"
+        autocomplete="off"
+      />
+      <button class="tu-btn" type="button" data-http-save>Save current</button>
+    </div>
+
+    <p class="http-placeholder" data-http-saved-empty>No saved requests yet.</p>
+    <ul class="http-saved-list" data-http-saved-list></ul>
+  </section>
+</div>
+
+<style is:global>
+  .http-compose {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 16px;
+  }
+
+  .http-mode-row {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .http-mode-row .tu-label {
+    margin-bottom: 0;
+  }
+
+  .http-segmented {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 4px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface-muted);
+    align-self: flex-start;
+  }
+
+  .http-seg {
+    padding: 7px 12px;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--ink-soft);
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .http-seg.is-active {
+    border-color: var(--line-strong);
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .http-seg:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .http-url-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .http-method {
+    flex: 0 0 104px;
+    font-family: var(--font-mono);
+    font-weight: 600;
+  }
+
+  .http-url {
+    flex: 1 1 260px;
+    font-family: var(--font-mono);
+    font-size: 0.84rem;
+  }
+
+  .http-live-note {
+    margin: 0;
+    padding: 10px 12px;
+    border: 1px solid var(--accent);
+    border-radius: 10px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: 0.8rem;
+    line-height: 1.6;
+  }
+
+  .http-live-note code,
+  .http-compose code {
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+  }
+
+  .http-sections {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .http-section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 6px;
+  }
+
+  .http-section-head .tu-label {
+    margin-bottom: 0;
+  }
+
+  .http-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .http-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .http-row .tu-input {
+    flex: 1 1 140px;
+    min-width: 0;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+  }
+
+  .http-row-toggle {
+    flex: none;
+    width: 34px;
+    height: 34px;
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--ink-muted);
+    font: inherit;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    cursor: pointer;
+  }
+
+  .http-row-toggle.is-off {
+    opacity: 0.45;
+    text-decoration: line-through;
+  }
+
+  .http-row-remove {
+    flex: none;
+    width: 34px;
+    height: 34px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--ink-faint);
+    font: inherit;
+    font-size: 1rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .http-row-remove:hover {
+    border-color: var(--tool-danger);
+    color: var(--tool-danger);
+  }
+
+  .http-body {
+    min-height: 130px;
+  }
+
+  .http-body-section-off {
+    opacity: 0.5;
+    pointer-events: none;
+  }
+
+  .http-placeholder {
+    margin: 0;
+    padding: 22px 16px;
+    color: var(--ink-faint);
+    font-size: 0.82rem;
+    line-height: 1.6;
+  }
+
+  .http-response {
+    padding: 16px;
+  }
+
+  .http-status-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .http-status {
+    padding: 5px 11px;
+    border: 1px solid var(--ok);
+    border-radius: 8px;
+    background: var(--tool-ok-soft);
+    color: var(--ok);
+    font-family: var(--font-mono);
+    font-size: 0.86rem;
+    font-weight: 700;
+  }
+
+  .http-status.is-error {
+    border-color: var(--tool-danger);
+    background: var(--tool-danger-soft);
+    color: var(--tool-danger);
+  }
+
+  .http-status-text {
+    color: var(--ink-soft);
+    font-size: 0.84rem;
+  }
+
+  .http-stat {
+    color: var(--ink-faint);
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+  }
+
+  .http-status-row .tu-copy {
+    margin-left: auto;
+  }
+
+  .http-response-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 12px 0 6px;
+  }
+
+  .http-response-head .tu-label {
+    margin-bottom: 0;
+  }
+
+  .http-body-kind {
+    color: var(--ink-faint);
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+  }
+
+  .http-headers {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface-muted);
+  }
+
+  .http-header-line {
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+  }
+
+  .http-header-line b {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .http-header-line span {
+    color: var(--ink-soft);
+  }
+
+  .http-response-body {
+    margin: 0;
+    padding: 12px 14px;
+    overflow-x: auto;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface-muted);
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    line-height: 1.65;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .http-save-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 14px 16px 8px;
+  }
+
+  .http-save-row .tu-input {
+    flex: 1 1 220px;
+  }
+
+  .http-saved-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+    padding: 6px 16px 14px;
+    list-style: none;
+  }
+
+  .http-saved-item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 11px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface-muted);
+  }
+
+  .http-saved-item .http-saved-name {
+    min-width: 0;
+    flex: 1 1 140px;
+    color: var(--ink);
+    font-size: 0.84rem;
+    overflow-wrap: anywhere;
+  }
+
+  .http-saved-item .http-saved-detail {
+    color: var(--ink-faint);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+  }
+
+  @media (max-width: 520px) {
+    .http-method {
+      flex: 1 1 100%;
+    }
+
+    .http-status-row .tu-copy {
+      margin-left: 0;
+    }
+  }
+</style>
+
+<script>
+  import { copyText, flashCopied } from '../shared/clipboard';
+  import {
+    DEFAULT_REQUEST,
+    MAX_HEADER_ROWS,
+    MAX_QUERY_ROWS,
+    MAX_SAVED,
+    STORAGE_KEY,
+    buildMockResponse,
+    buildUrl,
+    curlCommand,
+    formatBytes,
+    formatFetchError,
+    formatLiveResponse,
+    hasBody,
+    newRow,
+    newSavedRequestId,
+    parseHeaders,
+    parseStoredRequests,
+    prettyBody,
+    serializeSavedRequests,
+    validateRequest,
+  } from './http';
+  import type { HttpMethod, KeyValue, RequestDraft, ResponseView, SavedRequest } from './http';
+
+  const root = document.querySelector<HTMLElement>('[data-http-tool]');
+
+  if (root) {
+    const methodEl = root.querySelector<HTMLSelectElement>('[data-http-method]')!;
+    const urlEl = root.querySelector<HTMLInputElement>('[data-http-url]')!;
+    const sendBtn = root.querySelector<HTMLButtonElement>('[data-http-send]')!;
+    const addHeaderBtn = root.querySelector<HTMLButtonElement>('[data-http-add-header]')!;
+    const addQueryBtn = root.querySelector<HTMLButtonElement>('[data-http-add-query]')!;
+    const headersEl = root.querySelector<HTMLElement>('[data-http-headers]')!;
+    const queryEl = root.querySelector<HTMLElement>('[data-http-query]')!;
+    const bodySectionEl = root.querySelector<HTMLElement>('[data-http-body-section]')!;
+    const bodyEl = root.querySelector<HTMLTextAreaElement>('[data-http-body]')!;
+    const formatBtn = root.querySelector<HTMLButtonElement>('[data-http-format]')!;
+    const errorEl = root.querySelector<HTMLElement>('[data-http-error]')!;
+    const liveNoteEl = root.querySelector<HTMLElement>('[data-http-live-note]')!;
+    const modeLabelEl = root.querySelector<HTMLElement>('[data-http-mode-label]')!;
+    const modeBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-http-mode]'));
+
+    const responseMetaEl = root.querySelector<HTMLElement>('[data-http-response-meta]')!;
+    const placeholderEl = root.querySelector<HTMLElement>('[data-http-placeholder]')!;
+    const responseEl = root.querySelector<HTMLElement>('[data-http-response]')!;
+    const statusEl = root.querySelector<HTMLElement>('[data-http-status]')!;
+    const statusTextEl = root.querySelector<HTMLElement>('[data-http-status-text]')!;
+    const timingEl = root.querySelector<HTMLElement>('[data-http-timing]')!;
+    const sizeEl = root.querySelector<HTMLElement>('[data-http-size]')!;
+    const responseHeadersEl = root.querySelector<HTMLElement>('[data-http-response-headers]')!;
+    const responseBodyEl = root.querySelector<HTMLElement>('[data-http-response-body]')!;
+    const bodyKindEl = root.querySelector<HTMLElement>('[data-http-body-kind]')!;
+    const copyResponseBtn = root.querySelector<HTMLButtonElement>('[data-http-copy-response]')!;
+
+    const saveNameEl = root.querySelector<HTMLInputElement>('[data-http-save-name]')!;
+    const saveBtn = root.querySelector<HTMLButtonElement>('[data-http-save]')!;
+    const savedCountEl = root.querySelector<HTMLElement>('[data-http-saved-count]')!;
+    const savedEmptyEl = root.querySelector<HTMLElement>('[data-http-saved-empty]')!;
+    const savedListEl = root.querySelector<HTMLUListElement>('[data-http-saved-list]')!;
+
+    let mode: 'mock' | 'live' = 'mock';
+    let draft: RequestDraft = cloneDraft(DEFAULT_REQUEST);
+    let saved: SavedRequest[] = loadSaved();
+    let lastResponse: ResponseView | null = null;
+
+    function cloneDraft(value: RequestDraft): RequestDraft {
+      return {
+        method: value.method,
+        url: value.url,
+        headers: value.headers.map((row) => ({ ...row })),
+        query: value.query.map((row) => ({ ...row })),
+        body: value.body,
+      };
+    }
+
+    function loadSaved(): SavedRequest[] {
+      try {
+        return parseStoredRequests(localStorage.getItem(STORAGE_KEY));
+      } catch {
+        return [];
+      }
+    }
+
+    function persistSaved(): void {
+      try {
+        localStorage.setItem(STORAGE_KEY, serializeSavedRequests(saved));
+      } catch {
+        // Storage may be unavailable — saved requests still work in memory.
+      }
+    }
+
+    function showError(message?: string): void {
+      if (!message) {
+        errorEl.hidden = true;
+        errorEl.textContent = '';
+        return;
+      }
+      errorEl.textContent = message;
+      errorEl.hidden = false;
+    }
+
+    function renderRows(
+      container: HTMLElement,
+      rows: KeyValue[],
+      kind: 'header' | 'query',
+    ): void {
+      container.replaceChildren();
+      rows.forEach((row, index) => {
+        const line = document.createElement('div');
+        line.className = 'http-row';
+
+        const toggle = document.createElement('button');
+        toggle.type = 'button';
+        toggle.className = 'http-row-toggle' + (row.enabled ? '' : ' is-off');
+        toggle.textContent = String(index + 1);
+        toggle.title = row.enabled ? 'Disable row' : 'Enable row';
+        toggle.addEventListener('click', () => {
+          rows[index].enabled = !rows[index].enabled;
+          renderRows(container, rows, kind);
+        });
+        line.append(toggle);
+
+        const keyInput = document.createElement('input');
+        keyInput.className = 'tu-input';
+        keyInput.type = 'text';
+        keyInput.value = row.key;
+        keyInput.placeholder = kind === 'header' ? 'Header' : 'Param';
+        keyInput.setAttribute('aria-label', `${kind} key ${index + 1}`);
+        keyInput.spellcheck = false;
+        keyInput.addEventListener('input', () => {
+          rows[index].key = keyInput.value;
+        });
+        line.append(keyInput);
+
+        const valueInput = document.createElement('input');
+        valueInput.className = 'tu-input';
+        valueInput.type = 'text';
+        valueInput.value = row.value;
+        valueInput.placeholder = 'Value';
+        valueInput.setAttribute('aria-label', `${kind} value ${index + 1}`);
+        valueInput.spellcheck = false;
+        valueInput.addEventListener('input', () => {
+          rows[index].value = valueInput.value;
+        });
+        line.append(valueInput);
+
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'http-row-remove';
+        remove.textContent = '×';
+        remove.title = 'Remove row';
+        remove.addEventListener('click', () => {
+          rows.splice(index, 1);
+          if (rows.length === 0) rows.push(newRow());
+          renderRows(container, rows, kind);
+        });
+        line.append(remove);
+
+        container.append(line);
+      });
+    }
+
+    function renderDraft(): void {
+      methodEl.value = draft.method;
+      urlEl.value = draft.url;
+      bodyEl.value = draft.body;
+      renderRows(headersEl, draft.headers, 'header');
+      renderRows(queryEl, draft.query, 'query');
+      bodySectionEl.classList.toggle('http-body-section-off', !hasBody(draft.method));
+    }
+
+    function renderMode(): void {
+      modeBtns.forEach((button) => {
+        const active = button.dataset.httpMode === mode;
+        button.classList.toggle('is-active', active);
+        button.setAttribute('aria-pressed', String(active));
+      });
+      modeLabelEl.textContent = mode === 'mock' ? 'Mock mode · offline' : 'Live mode · fetch';
+      liveNoteEl.hidden = mode !== 'live';
+    }
+
+    function renderResponse(view: ResponseView | null): void {
+      lastResponse = view;
+      if (!view) {
+        placeholderEl.hidden = false;
+        responseEl.hidden = true;
+        responseMetaEl.textContent = 'Waiting to send';
+        return;
+      }
+      placeholderEl.hidden = true;
+      responseEl.hidden = false;
+      responseMetaEl.textContent = `${view.source === 'mock' ? 'Mock' : 'Live'} · ${view.status || 'ERR'}`;
+
+      const failed = view.status === 0 || view.status >= 400;
+      statusEl.textContent = view.status === 0 ? 'ERR' : String(view.status);
+      statusEl.classList.toggle('is-error', failed);
+      statusTextEl.textContent = view.statusText;
+      timingEl.textContent = `${view.durationMs} ms${view.source === 'mock' ? ' (simulated)' : ''}`;
+      sizeEl.textContent = formatBytes(view.size);
+
+      responseHeadersEl.replaceChildren();
+      if (view.headers.length === 0) {
+        const empty = document.createElement('p');
+        empty.className = 'http-placeholder';
+        empty.textContent = 'No response headers.';
+        responseHeadersEl.append(empty);
+      } else {
+        view.headers.forEach(([key, value]) => {
+          const line = document.createElement('div');
+          line.className = 'http-header-line';
+          const name = document.createElement('b');
+          name.textContent = key;
+          const sep = document.createElement('span');
+          sep.textContent = `: ${value}`;
+          line.append(name, sep);
+          responseHeadersEl.append(line);
+        });
+      }
+
+      const formatted = prettyBody(view.body);
+      responseBodyEl.textContent = formatted.text;
+      bodyKindEl.textContent = formatted.isJson ? 'JSON' : 'text';
+    }
+
+    function renderSaved(): void {
+      savedCountEl.textContent =
+        saved.length === 1 ? '1 saved' : `${saved.length} saved`;
+      savedEmptyEl.hidden = saved.length > 0;
+      savedListEl.replaceChildren();
+
+      saved.forEach((item) => {
+        const li = document.createElement('li');
+        li.className = 'http-saved-item';
+
+        const name = document.createElement('span');
+        name.className = 'http-saved-name';
+        name.textContent = item.name;
+        li.append(name);
+
+        const detail = document.createElement('span');
+        detail.className = 'http-saved-detail';
+        detail.textContent = `${item.request.method} ${item.request.url}`;
+        li.append(detail);
+
+        const load = document.createElement('button');
+        load.className = 'tu-btn tu-btn-sm';
+        load.type = 'button';
+        load.textContent = 'Load';
+        load.addEventListener('click', () => {
+          draft = cloneDraft(item.request);
+          renderDraft();
+          showError();
+          root?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+        li.append(load);
+
+        const copyCurl = document.createElement('button');
+        copyCurl.className = 'tu-copy';
+        copyCurl.type = 'button';
+        copyCurl.textContent = 'cURL';
+        copyCurl.title = 'Copy as curl command';
+        copyCurl.addEventListener('click', async () => {
+          const ok = await copyText(curlCommand(item.request));
+          if (ok) flashCopied(copyCurl, 'Copied');
+        });
+        li.append(copyCurl);
+
+        const remove = document.createElement('button');
+        remove.className = 'tu-btn tu-btn-sm';
+        remove.type = 'button';
+        remove.textContent = 'Delete';
+        remove.addEventListener('click', () => {
+          saved = saved.filter((entry) => entry.id !== item.id);
+          persistSaved();
+          renderSaved();
+        });
+        li.append(remove);
+
+        savedListEl.append(li);
+      });
+    }
+
+    async function send(): Promise<void> {
+      const problem = validateRequest(draft);
+      if (problem) {
+        showError(problem);
+        return;
+      }
+      showError();
+      sendBtn.disabled = true;
+      sendBtn.textContent = 'Sending…';
+
+      try {
+        if (mode === 'mock') {
+          renderResponse(buildMockResponse(draft));
+        } else {
+          const started = performance.now();
+          const target = buildUrl(draft);
+          const headers = parseHeaders(draft);
+          const init: RequestInit = { method: draft.method, headers };
+          if (hasBody(draft.method) && draft.body.trim()) init.body = draft.body;
+          try {
+            const response = await fetch(target, init);
+            const text = await response.text();
+            const entries = Array.from(response.headers.entries());
+            renderResponse(
+              formatLiveResponse(response.status, entries, text, Math.round(performance.now() - started)),
+            );
+          } catch (error) {
+            const message = error instanceof Error ? error.message : String(error);
+            const hint = message.toLowerCase().includes('failed to fetch')
+              ? `${message} — the target may be offline or block CORS.`
+              : message;
+            renderResponse(formatFetchError(hint, Math.round(performance.now() - started)));
+          }
+        }
+      } finally {
+        sendBtn.disabled = false;
+        sendBtn.textContent = 'Send';
+      }
+    }
+
+    methodEl.addEventListener('change', () => {
+      draft.method = methodEl.value as HttpMethod;
+      renderDraft();
+    });
+    urlEl.addEventListener('input', () => {
+      draft.url = urlEl.value;
+    });
+    bodyEl.addEventListener('input', () => {
+      draft.body = bodyEl.value;
+    });
+    addHeaderBtn.addEventListener('click', () => {
+      if (draft.headers.length >= MAX_HEADER_ROWS) return;
+      draft.headers.push(newRow());
+      renderRows(headersEl, draft.headers, 'header');
+    });
+    addQueryBtn.addEventListener('click', () => {
+      if (draft.query.length >= MAX_QUERY_ROWS) return;
+      draft.query.push(newRow());
+      renderRows(queryEl, draft.query, 'query');
+    });
+    formatBtn.addEventListener('click', () => {
+      const formatted = prettyBody(bodyEl.value);
+      if (!formatted.isJson) {
+        showError('Body is not valid JSON — nothing to format.');
+        return;
+      }
+      draft.body = formatted.text;
+      bodyEl.value = formatted.text;
+      showError();
+    });
+    modeBtns.forEach((button) => {
+      button.addEventListener('click', () => {
+        mode = button.dataset.httpMode === 'live' ? 'live' : 'mock';
+        renderMode();
+        showError();
+      });
+    });
+    sendBtn.addEventListener('click', send);
+    urlEl.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        send();
+      }
+    });
+    copyResponseBtn.addEventListener('click', async () => {
+      if (!lastResponse) return;
+      const ok = await copyText(lastResponse.body);
+      if (ok) flashCopied(copyResponseBtn, 'Copied');
+    });
+
+    saveBtn.addEventListener('click', () => {
+      const name = saveNameEl.value.trim() || `${draft.method} ${draft.url || 'request'}`;
+      if (saved.length >= MAX_SAVED) {
+        showError(`Saved list is full (${MAX_SAVED}). Delete a few to add more.`);
+        return;
+      }
+      saved.push({ id: newSavedRequestId(), name: name.slice(0, 60), request: cloneDraft(draft) });
+      saveNameEl.value = '';
+      persistSaved();
+      renderSaved();
+      showError();
+    });
+
+    renderMode();
+    renderDraft();
+    renderResponse(null);
+    renderSaved();
+  }
+</script>

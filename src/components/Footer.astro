@@ -1,0 +1,53 @@
+---
+import { site } from '../data/site';
+
+const year = new Date().getFullYear();
+
+const isExternal = (url: string) => /^https?:\/\//i.test(url);
+---
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-cta">
+      <div>
+        <p class="section-label">Get in touch</p>
+        <h2 class="footer-cta-title">Have a tool idea or a backend problem?</h2>
+        <p class="footer-cta-text">
+          I'm open to freelance work, small collaborations, and backend engineering conversations.
+          Email is the fastest way to reach me.
+        </p>
+      </div>
+      <a class="btn btn-primary" href={`mailto:${site.email}`}>
+        Say hello
+        <span class="btn-arrow" aria-hidden="true">↗</span>
+      </a>
+    </div>
+
+    <div class="footer-bottom">
+      <div class="footer-brand">
+        <span class="footer-mark">felix<span>.</span></span>
+        <span class="footer-note">Build small, solid, useful things.</span>
+      </div>
+
+      <nav class="footer-socials" aria-label="Elsewhere">
+        {
+          site.socials.map((social) => (
+            <a
+              class="social-link"
+              href={social.url}
+              target={isExternal(social.url) ? '_blank' : undefined}
+              rel={isExternal(social.url) ? 'noopener noreferrer' : undefined}
+            >
+              {social.label}
+              {isExternal(social.url) && <span aria-hidden="true">↗</span>}
+            </a>
+          ))
+        }
+      </nav>
+
+      <p class="footer-copy">
+        © {year} {site.name}. Built with Astro. No trackers, no backend, no fuss.
+      </p>
+    </div>
+  </div>
+</footer>

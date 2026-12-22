@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{% block title %}后端原理交互演示{% endblock %}</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/static/style.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="brand" href="/">后端原理 · 交互演示</a>
+        <nav class="nav" aria-label="演示导航">
+          <a
+            href="/demo/idempotency"
+            class="{{ 'is-active' if active == 'idempotency' else '' }}"
+          >
+            幂等请求演示
+          </a>
+          <a
+            href="/demo/inventory"
+            class="{{ 'is-active' if active == 'inventory' else '' }}"
+          >
+            库存锁对比演示
+          </a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="page">
+      {% block content %}{% endblock %}
+    </main>
+
+    {% block scripts %}{% endblock %}
+  </body>
+</html>

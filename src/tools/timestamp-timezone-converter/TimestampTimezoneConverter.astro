@@ -1,0 +1,403 @@
+---
+import '../ui.css';
+
+const initialValue = String(Math.floor(Date.now() / 1000));
+---
+
+<div class="tool-ui ts-tool" data-ts-tool>
+  <div class="tu-panel">
+    <div class="tu-panel-head">
+      <span>Input</span>
+      <span data-ts-kind>Unix seconds</span>
+    </div>
+    <div class="ts-input-body">
+      <div class="ts-input-row">
+        <label class="sr-only" for="ts-input">Timestamp or date</label>
+        <input
+          id="ts-input"
+          class="tu-input ts-input"
+          data-ts-input
+          type="text"
+          value={initialValue}
+          placeholder="1700000000 or 2026-12-22T16:50:00+08:00"
+          spellcheck="false"
+          autocomplete="off"
+          autocapitalize="off"
+        />
+        <button class="tu-btn" type="button" data-ts-now>Use now</button>
+      </div>
+      <p class="tu-error" data-ts-error hidden></p>
+      <p class="tu-note">
+        Accepts Unix seconds, Unix milliseconds, ISO 8601, or a date string like Dec 22, 2026
+        16:50. Values without an offset use this browser&apos;s local time.
+      </p>
+    </div>
+  </div>
+
+  <div class="ts-grid">
+    <section class="tu-panel" aria-label="Converted values">
+      <div class="tu-panel-head">
+        <span>Converted</span>
+        <span data-ts-local-meta></span>
+      </div>
+      <ul class="ts-outputs">
+        <li class="ts-row">
+          <span class="ts-row-label">Unix seconds</span>
+          <span class="ts-row-main">
+            <code class="ts-row-value" data-ts-value="unixSeconds">—</code>
+            <button class="tu-copy" type="button" data-ts-copy="unixSeconds">Copy</button>
+          </span>
+        </li>
+        <li class="ts-row">
+          <span class="ts-row-label">Unix milliseconds</span>
+          <span class="ts-row-main">
+            <code class="ts-row-value" data-ts-value="unixMs">—</code>
+            <button class="tu-copy" type="button" data-ts-copy="unixMs">Copy</button>
+          </span>
+        </li>
+        <li class="ts-row">
+          <span class="ts-row-label">ISO 8601 (UTC)</span>
+          <span class="ts-row-main">
+            <code class="ts-row-value" data-ts-value="iso">—</code>
+            <button class="tu-copy" type="button" data-ts-copy="iso">Copy</button>
+          </span>
+        </li>
+        <li class="ts-row">
+          <span class="ts-row-label">Local time</span>
+          <span class="ts-row-main">
+            <code class="ts-row-value" data-ts-value="local">—</code>
+            <button class="tu-copy" type="button" data-ts-copy="local">Copy</button>
+          </span>
+        </li>
+      </ul>
+    </section>
+
+    <section class="tu-panel" aria-label="World clock">
+      <div class="tu-panel-head">
+        <span>Same instant worldwide</span>
+        <span data-ts-zones-meta></span>
+      </div>
+      <ul class="ts-zones" data-ts-zones></ul>
+      <p class="tu-note ts-zones-empty" data-ts-zones-empty hidden>
+        Enter a valid timestamp to see this instant in other timezones.
+      </p>
+    </section>
+  </div>
+</div>
+
+<style is:global>
+  .ts-input-body {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px 16px;
+  }
+
+  .ts-input-row {
+    display: flex;
+    gap: 10px;
+  }
+
+  .ts-input {
+    flex: 1;
+    min-height: 40px;
+    background: var(--bg);
+    font-family: var(--font-mono);
+    font-size: 0.9rem;
+  }
+
+  .ts-input-row .tu-btn {
+    flex: none;
+    min-height: 40px;
+  }
+
+  .ts-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .ts-outputs {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .ts-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+    padding: 11px 16px;
+    border-bottom: 1px dashed var(--line);
+  }
+
+  .ts-row:last-child {
+    border-bottom: 0;
+  }
+
+  .ts-row-label {
+    flex: none;
+    min-width: 128px;
+    color: var(--ink-muted);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+  }
+
+  .ts-row-main {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .ts-row-value {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 0.86rem;
+    font-weight: 600;
+    line-height: 1.5;
+    text-align: right;
+  }
+
+  .ts-zones {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 1px;
+    margin: 0;
+    padding: 0;
+    background: var(--line);
+    list-style: none;
+  }
+
+  .ts-zone {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    padding: 12px 16px;
+    background: var(--surface);
+  }
+
+  .ts-zone.is-local {
+    background: var(--accent-soft);
+  }
+
+  .ts-zone-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .ts-zone-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--ink);
+    font-size: 0.84rem;
+    font-weight: 600;
+  }
+
+  .ts-zone-local {
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--accent-contrast);
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .ts-zone-offset {
+    color: var(--ink-faint);
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    white-space: nowrap;
+  }
+
+  .ts-zone-time {
+    color: var(--ink-soft);
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    line-height: 1.5;
+  }
+
+  .ts-zones-empty {
+    padding: 14px 16px;
+  }
+
+  @media (max-width: 560px) {
+    .ts-input-row {
+      flex-direction: column;
+    }
+
+    .ts-row-main {
+      justify-content: flex-start;
+    }
+
+    .ts-row-value {
+      text-align: left;
+    }
+  }
+</style>
+
+<script>
+  import {
+    KIND_LABELS,
+    WORLD_ZONES,
+    formatInZone,
+    nowSecondsString,
+    offsetLabel,
+    parseTimestamp,
+  } from './convert';
+  import { copyText, flashCopied } from '../shared/clipboard';
+
+  const root = document.querySelector<HTMLElement>('[data-ts-tool]');
+
+  if (root) {
+    const input = root.querySelector<HTMLInputElement>('[data-ts-input]')!;
+    const nowButton = root.querySelector<HTMLButtonElement>('[data-ts-now]')!;
+    const kindEl = root.querySelector<HTMLElement>('[data-ts-kind]')!;
+    const errorEl = root.querySelector<HTMLElement>('[data-ts-error]')!;
+    const localMetaEl = root.querySelector<HTMLElement>('[data-ts-local-meta]')!;
+    const zonesEl = root.querySelector<HTMLUListElement>('[data-ts-zones]')!;
+    const zonesMetaEl = root.querySelector<HTMLElement>('[data-ts-zones-meta]')!;
+    const zonesEmptyEl = root.querySelector<HTMLElement>('[data-ts-zones-empty]')!;
+    const outputEls = Array.from(root.querySelectorAll<HTMLElement>('[data-ts-value]'));
+    const copyButtons = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-ts-copy]'));
+
+    const localTz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+    const localZoneKnown = WORLD_ZONES.some((zone) => zone.id === localTz);
+
+    let current: Record<string, string> = {};
+
+    const setOutputs = (values: Record<string, string>): void => {
+      current = values;
+      outputEls.forEach((el) => {
+        const key = el.dataset.tsValue ?? '';
+        el.textContent = values[key] ?? '—';
+      });
+      copyButtons.forEach((button) => {
+        const key = button.dataset.tsCopy ?? '';
+        const value = values[key];
+        (button as HTMLButtonElement).disabled = !value || value === '—';
+      });
+    };
+
+    const renderZones = (date: Date): void => {
+      zonesEl.replaceChildren();
+      zonesEmptyEl.hidden = true;
+
+      const zones = [...WORLD_ZONES];
+      if (!localZoneKnown) {
+        const city = localTz.split('/').pop()?.replace(/_/g, ' ') ?? localTz;
+        zones.unshift({ id: localTz, label: `${city} (local)` });
+      }
+
+      zones.forEach((zone) => {
+        const display = formatInZone(date, zone.id);
+        const isLocal = zone.id === localTz;
+
+        const li = document.createElement('li');
+        li.className = `ts-zone${isLocal ? ' is-local' : ''}`;
+
+        const head = document.createElement('div');
+        head.className = 'ts-zone-head';
+
+        const name = document.createElement('span');
+        name.className = 'ts-zone-name';
+        const label = document.createElement('span');
+        label.textContent = zone.label;
+        name.append(label);
+        if (isLocal) {
+          const badge = document.createElement('span');
+          badge.className = 'ts-zone-local';
+          badge.textContent = 'Local';
+          name.append(badge);
+        }
+
+        const offset = document.createElement('span');
+        offset.className = 'ts-zone-offset';
+        offset.textContent = display.offset;
+
+        const time = document.createElement('span');
+        time.className = 'ts-zone-time';
+        time.textContent = `${display.date} · ${display.time}`;
+
+        head.append(name, offset);
+        li.append(head, time);
+        zonesEl.append(li);
+      });
+
+      zonesMetaEl.textContent = `${zones.length} zones`;
+    };
+
+    const render = (): void => {
+      const parsed = parseTimestamp(input.value);
+
+      if (!parsed.ok) {
+        input.classList.add('is-invalid');
+        input.setAttribute('aria-invalid', 'true');
+        errorEl.textContent = parsed.error;
+        errorEl.hidden = false;
+        kindEl.textContent = 'Not recognized';
+        localMetaEl.textContent = '';
+        zonesMetaEl.textContent = '';
+        zonesEl.replaceChildren();
+        zonesEmptyEl.hidden = false;
+        setOutputs({});
+        return;
+      }
+
+      const { date, kind } = parsed;
+      input.classList.remove('is-invalid');
+      input.removeAttribute('aria-invalid');
+      errorEl.hidden = true;
+
+      const local = formatInZone(date, localTz);
+      kindEl.textContent = KIND_LABELS[kind];
+      localMetaEl.textContent = `${localTz} · ${offsetLabel(date, localTz)}`;
+
+      setOutputs({
+        unixSeconds: String(Math.floor(date.getTime() / 1000)),
+        unixMs: String(date.getTime()),
+        iso: date.toISOString(),
+        local: `${local.date} · ${local.time}`,
+      });
+
+      renderZones(date);
+    };
+
+    input.addEventListener('input', render);
+
+    nowButton.addEventListener('click', () => {
+      input.value = nowSecondsString();
+      render();
+      input.focus();
+      input.select();
+    });
+
+    copyButtons.forEach((button) => {
+      button.addEventListener('click', async () => {
+        const key = button.dataset.tsCopy ?? '';
+        const value = current[key];
+        if (!value) return;
+        const ok = await copyText(value);
+        if (ok) flashCopied(button, 'Copied');
+      });
+    });
+
+    input.value = nowSecondsString();
+    render();
+  }
+</script>

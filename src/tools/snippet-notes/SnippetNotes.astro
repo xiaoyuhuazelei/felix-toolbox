@@ -1,0 +1,559 @@
+---
+import '../ui.css';
+---
+
+<div class="tool-ui notes-tool" data-notes-tool>
+  <section class="tu-panel" aria-labelledby="notes-compose-title">
+    <div class="tu-panel-head">
+      <span id="notes-compose-title">New note</span>
+      <span data-notes-total>0 notes</span>
+    </div>
+
+    <div class="notes-compose">
+      <div class="notes-row">
+        <label class="notes-field notes-field-kind">
+          <span class="tu-label">Kind</span>
+          <select class="tu-select" data-notes-kind>
+            <option value="quote">Quote</option>
+            <option value="passage">Passage</option>
+            <option value="code">Code</option>
+          </select>
+        </label>
+        <label class="notes-field">
+          <span class="tu-label">Source</span>
+          <input
+            class="tu-input"
+            data-notes-source
+            type="text"
+            placeholder="Book, article, repo…"
+            maxlength="200"
+            autocomplete="off"
+          />
+        </label>
+      </div>
+
+      <label class="notes-field">
+        <span class="tu-label">Content</span>
+        <textarea
+          class="tu-textarea notes-content"
+          data-notes-content
+          placeholder="Paste a quote, passage, or code snippet…"
+          maxlength="4000"></textarea>
+      </label>
+
+      <div class="notes-row">
+        <label class="notes-field">
+          <span class="tu-label">Tags · comma separated</span>
+          <input
+            class="tu-input"
+            data-notes-tags
+            type="text"
+            placeholder="go, backend, concurrency"
+            autocomplete="off"
+          />
+        </label>
+        <div class="notes-actions">
+          <button class="tu-btn tu-btn-primary" type="button" data-notes-submit>Add note</button>
+          <button class="tu-btn" type="button" data-notes-cancel hidden>Cancel edit</button>
+        </div>
+      </div>
+
+      <p class="tu-error" data-notes-error role="alert" hidden></p>
+
+      <p class="tu-note">
+        Ctrl / ⌘ + Enter adds the note. Notes, tags and sources stay in this browser.
+      </p>
+    </div>
+  </section>
+
+  <section class="tu-panel" aria-labelledby="notes-list-title">
+    <div class="tu-panel-head">
+      <span id="notes-list-title">Notebook</span>
+      <span data-notes-shown>0 shown</span>
+    </div>
+
+    <div class="notes-toolbar">
+      <input
+        class="tu-input"
+        data-notes-query
+        type="search"
+        placeholder="Search content, source or tags…"
+        autocomplete="off"
+      />
+      <select class="tu-select notes-kind-filter" data-notes-kind-filter aria-label="Filter by kind">
+        <option value="all">All kinds</option>
+        <option value="quote">Quote</option>
+        <option value="passage">Passage</option>
+        <option value="code">Code</option>
+      </select>
+    </div>
+
+    <div class="notes-tags" data-notes-tags-filter aria-label="Filter by tag"></div>
+
+    <ul class="notes-list" data-notes-list></ul>
+    <p class="notes-empty" data-notes-empty>No notes yet. Add one above to start the notebook.</p>
+
+    <div class="notes-footer">
+      <button class="tu-btn tu-btn-sm" type="button" data-notes-export-md>Export Markdown</button>
+      <button class="tu-btn tu-btn-sm" type="button" data-notes-export-json>Export JSON</button>
+      <button class="tu-btn tu-btn-sm" type="button" data-notes-clear disabled>Clear all</button>
+    </div>
+  </section>
+</div>
+
+<style is:global>
+  .notes-compose {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px;
+  }
+
+  .notes-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 10px;
+  }
+
+  .notes-field {
+    display: flex;
+    flex: 1 1 220px;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .notes-field .tu-label {
+    margin-bottom: 6px;
+  }
+
+  .notes-field-kind {
+    flex: 0 1 140px;
+  }
+
+  .notes-content {
+    min-height: 150px;
+  }
+
+  .notes-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .notes-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 14px 16px 8px;
+  }
+
+  .notes-toolbar .tu-input {
+    flex: 1 1 260px;
+  }
+
+  .notes-kind-filter {
+    flex: 0 1 150px;
+  }
+
+  .notes-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 0 16px 12px;
+  }
+
+  .notes-tags:empty {
+    display: none;
+  }
+
+  .notes-tag.is-active {
+    border: 1px solid var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .notes-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 0;
+    padding: 0 16px 14px;
+    list-style: none;
+  }
+
+  .note-card {
+    min-width: 0;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface-muted);
+  }
+
+  .note-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .note-kind {
+    padding: 2px 8px;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    color: var(--ink-soft);
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .note-source {
+    min-width: 0;
+    color: var(--ink-soft);
+    font-size: 0.78rem;
+    overflow-wrap: anywhere;
+  }
+
+  .note-body {
+    margin: 0;
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .note-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .note-tag {
+    color: var(--accent);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+  }
+
+  .note-time {
+    color: var(--ink-faint);
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+  }
+
+  .note-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-left: auto;
+  }
+
+  .notes-empty {
+    margin: 0;
+    padding: 18px 16px;
+    color: var(--ink-faint);
+    font-size: 0.82rem;
+    line-height: 1.6;
+  }
+
+  .notes-footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 0 16px 14px;
+  }
+
+  @media (max-width: 520px) {
+    .notes-field-kind,
+    .notes-kind-filter {
+      flex: 1 1 100%;
+    }
+
+    .note-actions {
+      margin-left: 0;
+    }
+  }
+</style>
+
+<script>
+  import { copyText, flashCopied } from '../shared/clipboard';
+  import {
+    KINDS,
+    STORAGE_KEY,
+    addNote,
+    allTags,
+    emptyNotebook,
+    exportJson,
+    exportMarkdown,
+    filterNotes,
+    parseStoredNotes,
+    removeNote,
+    serializeNotebook,
+    updateNote,
+  } from './notes';
+  import type { Note, NoteKind, Notebook } from './notes';
+
+  const root = document.querySelector<HTMLElement>('[data-notes-tool]');
+
+  if (root) {
+    const kindEl = root.querySelector<HTMLSelectElement>('[data-notes-kind]')!;
+    const sourceEl = root.querySelector<HTMLInputElement>('[data-notes-source]')!;
+    const contentEl = root.querySelector<HTMLTextAreaElement>('[data-notes-content]')!;
+    const tagsEl = root.querySelector<HTMLInputElement>('[data-notes-tags]')!;
+    const submitBtn = root.querySelector<HTMLButtonElement>('[data-notes-submit]')!;
+    const cancelBtn = root.querySelector<HTMLButtonElement>('[data-notes-cancel]')!;
+    const errorEl = root.querySelector<HTMLElement>('[data-notes-error]')!;
+    const queryEl = root.querySelector<HTMLInputElement>('[data-notes-query]')!;
+    const kindFilterEl = root.querySelector<HTMLSelectElement>('[data-notes-kind-filter]')!;
+    const tagFilterEl = root.querySelector<HTMLElement>('[data-notes-tags-filter]')!;
+    const listEl = root.querySelector<HTMLUListElement>('[data-notes-list]')!;
+    const emptyEl = root.querySelector<HTMLElement>('[data-notes-empty]')!;
+    const totalEl = root.querySelector<HTMLElement>('[data-notes-total]')!;
+    const shownEl = root.querySelector<HTMLElement>('[data-notes-shown]')!;
+    const clearBtn = root.querySelector<HTMLButtonElement>('[data-notes-clear]')!;
+    const exportMdBtn = root.querySelector<HTMLButtonElement>('[data-notes-export-md]')!;
+    const exportJsonBtn = root.querySelector<HTMLButtonElement>('[data-notes-export-json]')!;
+
+    let notebook: Notebook = loadNotebook();
+    let editingId = '';
+    let activeTag = '';
+
+    function loadNotebook(): Notebook {
+      try {
+        return parseStoredNotes(localStorage.getItem(STORAGE_KEY));
+      } catch {
+        return emptyNotebook();
+      }
+    }
+
+    function persist(): void {
+      try {
+        localStorage.setItem(STORAGE_KEY, serializeNotebook(notebook));
+      } catch {
+        // Storage may be unavailable — the notebook still works in memory.
+      }
+    }
+
+    function showError(message?: string): void {
+      if (!message) {
+        errorEl.hidden = true;
+        errorEl.textContent = '';
+        return;
+      }
+      errorEl.textContent = message;
+      errorEl.hidden = false;
+    }
+
+    function currentInput() {
+      return {
+        kind: kindEl.value as NoteKind,
+        content: contentEl.value,
+        source: sourceEl.value,
+        tags: tagsEl.value,
+      };
+    }
+
+    function clearForm(): void {
+      editingId = '';
+      contentEl.value = '';
+      sourceEl.value = '';
+      tagsEl.value = '';
+      kindEl.value = 'quote';
+      submitBtn.textContent = 'Add note';
+      cancelBtn.hidden = true;
+    }
+
+    function startEdit(note: Note): void {
+      editingId = note.id;
+      kindEl.value = KINDS.includes(note.kind as NoteKind) ? note.kind : 'quote';
+      sourceEl.value = note.source;
+      contentEl.value = note.content;
+      tagsEl.value = note.tags.join(', ');
+      submitBtn.textContent = 'Update note';
+      cancelBtn.hidden = false;
+      showError();
+      contentEl.focus();
+    }
+
+    function renderTagFilter(): void {
+      tagFilterEl.replaceChildren();
+      for (const { tag, count } of allTags(notebook)) {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'tu-chip notes-tag' + (activeTag === tag ? ' is-active' : '');
+        chip.textContent = `#${tag} (${count})`;
+        chip.dataset.tag = tag;
+        chip.addEventListener('click', () => {
+          activeTag = activeTag === tag ? '' : tag;
+          render();
+        });
+        tagFilterEl.append(chip);
+      }
+    }
+
+    function renderList(): void {
+      const visible = filterNotes(notebook, {
+        query: queryEl.value,
+        tag: activeTag,
+        kind: kindFilterEl.value as NoteKind | 'all',
+      });
+      listEl.replaceChildren();
+
+      visible.forEach((note) => {
+        const card = document.createElement('li');
+        card.className = 'note-card';
+
+        const head = document.createElement('div');
+        head.className = 'note-head';
+        const kind = document.createElement('span');
+        kind.className = 'note-kind';
+        kind.textContent = note.kind;
+        head.append(kind);
+        if (note.source) {
+          const source = document.createElement('span');
+          source.className = 'note-source';
+          source.textContent = note.source;
+          head.append(source);
+        }
+        card.append(head);
+
+        const body = document.createElement('p');
+        body.className = 'note-body';
+        body.textContent = note.content;
+        card.append(body);
+
+        const meta = document.createElement('div');
+        meta.className = 'note-meta';
+        note.tags.forEach((tag) => {
+          const tagEl = document.createElement('span');
+          tagEl.className = 'note-tag';
+          tagEl.textContent = `#${tag}`;
+          meta.append(tagEl);
+        });
+        const time = document.createElement('span');
+        time.className = 'note-time';
+        time.textContent = note.createdAt;
+        meta.append(time);
+
+        const actions = document.createElement('div');
+        actions.className = 'note-actions';
+
+        const copy = document.createElement('button');
+        copy.type = 'button';
+        copy.className = 'tu-copy note-copy';
+        copy.textContent = 'Copy';
+        copy.addEventListener('click', async () => {
+          const ok = await copyText(note.content);
+          if (ok) flashCopied(copy, 'Copied');
+        });
+        actions.append(copy);
+
+        const edit = document.createElement('button');
+        edit.type = 'button';
+        edit.className = 'tu-btn tu-btn-sm note-edit';
+        edit.textContent = 'Edit';
+        edit.addEventListener('click', () => startEdit(note));
+        actions.append(edit);
+
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'tu-btn tu-btn-sm note-delete';
+        remove.textContent = 'Delete';
+        remove.addEventListener('click', () => {
+          const result = removeNote(notebook, note.id);
+          if (!result.ok) return showError(result.error);
+          notebook = result.notebook;
+          if (editingId === note.id) clearForm();
+          persist();
+          showError();
+          render();
+        });
+        actions.append(remove);
+
+        meta.append(actions);
+        card.append(meta);
+        listEl.append(card);
+      });
+
+      emptyEl.hidden = visible.length > 0;
+      if (visible.length === 0 && notebook.notes.length > 0) {
+        emptyEl.textContent = 'No notes match this search or filter.';
+      } else {
+        emptyEl.textContent = 'No notes yet. Add one above to start the notebook.';
+      }
+      shownEl.textContent =
+        visible.length === notebook.notes.length
+          ? `${visible.length} shown`
+          : `${visible.length} / ${notebook.notes.length} shown`;
+    }
+
+    function render(): void {
+      totalEl.textContent = notebook.notes.length === 1 ? '1 note' : `${notebook.notes.length} notes`;
+      clearBtn.disabled = notebook.notes.length === 0;
+      exportMdBtn.disabled = notebook.notes.length === 0;
+      exportJsonBtn.disabled = notebook.notes.length === 0;
+      renderTagFilter();
+      renderList();
+    }
+
+    function submit(): void {
+      const input = currentInput();
+      const result = editingId
+        ? updateNote(notebook, editingId, input)
+        : addNote(notebook, input);
+
+      if (!result.ok) return showError(result.error);
+      notebook = result.notebook;
+      persist();
+      clearForm();
+      showError();
+      render();
+    }
+
+    function download(filename: string, text: string, mime: string): void {
+      const url = URL.createObjectURL(new Blob([text], { type: mime }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    submitBtn.addEventListener('click', submit);
+    cancelBtn.addEventListener('click', () => {
+      clearForm();
+      showError();
+    });
+    contentEl.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+        event.preventDefault();
+        submit();
+      }
+    });
+    queryEl.addEventListener('input', renderList);
+    kindFilterEl.addEventListener('change', renderList);
+    clearBtn.addEventListener('click', () => {
+      notebook = emptyNotebook();
+      activeTag = '';
+      clearForm();
+      persist();
+      showError();
+      render();
+    });
+    exportMdBtn.addEventListener('click', () => {
+      download('snippet-notes.md', exportMarkdown(notebook), 'text/markdown;charset=utf-8');
+    });
+    exportJsonBtn.addEventListener('click', () => {
+      download('snippet-notes.json', exportJson(notebook), 'application/json;charset=utf-8');
+    });
+
+    render();
+  }
+</script>

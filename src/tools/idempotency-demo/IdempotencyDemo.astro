@@ -1,0 +1,704 @@
+---
+import '../ui.css';
+---
+
+<div class="tool-ui idem-tool" data-idem-tool>
+  <p class="idem-intro">
+    Idempotency = one key, one side effect. Repeat the same change request — create an order or pay
+    one — and the system returns the already-processed result instead of running the work again.
+  </p>
+
+  <div class="idem-tabs" role="tablist" aria-label="Idempotency scenarios">
+    <button
+      class="idem-tab is-active"
+      type="button"
+      role="tab"
+      id="idem-tab-create"
+      aria-controls="idem-panel-create"
+      aria-selected="true"
+      data-idem-tab="create"
+    >
+      Create · place order
+    </button>
+    <button
+      class="idem-tab"
+      type="button"
+      role="tab"
+      id="idem-tab-state"
+      aria-controls="idem-panel-state"
+      aria-selected="false"
+      data-idem-tab="state"
+    >
+      State change · pay order
+    </button>
+  </div>
+
+  <div
+    class="idem-panel"
+    id="idem-panel-create"
+    role="tabpanel"
+    aria-labelledby="idem-tab-create"
+    data-idem-panel="create"
+  >
+    <section class="tu-panel" aria-labelledby="idem-request-title">
+      <div class="tu-panel-head">
+        <span id="idem-request-title">Request</span>
+        <span>POST /demo/idempotency/order</span>
+      </div>
+
+      <div class="idem-body">
+        <div class="idem-actions">
+          <button class="tu-btn tu-btn-primary" type="button" data-idem-submit disabled>
+            Submit order
+          </button>
+          <button class="tu-btn" type="button" data-idem-resend disabled>
+            Resend the same request
+          </button>
+          <button class="tu-btn" type="button" data-idem-new>New request</button>
+          <button class="tu-btn" type="button" data-idem-reset>Reset</button>
+        </div>
+
+        <div class="idem-key">
+          <span class="tu-label">Idempotency-Key · next request</span>
+          <code class="idem-key-value" data-idem-key>Not sent yet</code>
+          <span class="idem-last">
+            Last sent: <code data-idem-last-key>Nothing sent yet</code>
+          </span>
+        </div>
+
+        <p class="idem-feedback" data-idem-feedback role="status" aria-live="polite" hidden></p>
+
+        <p class="tu-note idem-note">
+          Press New request to prepare a key — Submit order stays disabled until one exists. Submit
+          places the order; Resend replays the last sent key, and the UNIQUE key on
+          <code>idempotency_key</code> returns the existing row instead of inserting a duplicate.
+          Reset clears the table in this browser.
+        </p>
+      </div>
+    </section>
+
+    <section class="tu-panel" aria-labelledby="idem-orders-title">
+      <div class="tu-panel-head">
+        <span id="idem-orders-title">Orders</span>
+        <span data-idem-count>0 rows</span>
+      </div>
+
+      <div class="idem-table-wrap">
+        <table class="idem-table">
+          <thead>
+            <tr>
+              <th scope="col">#</th>
+              <th scope="col">idempotency_key</th>
+              <th scope="col">amount</th>
+              <th scope="col">created_at</th>
+            </tr>
+          </thead>
+          <tbody data-idem-rows></tbody>
+        </table>
+        <p class="idem-empty" data-idem-empty>
+          No orders yet. Submit one to insert the first row.
+        </p>
+      </div>
+    </section>
+  </div>
+
+  <div
+    class="idem-panel"
+    id="idem-panel-state"
+    role="tabpanel"
+    aria-labelledby="idem-tab-state"
+    data-idem-panel="state"
+    hidden
+  >
+    <section class="tu-panel" aria-labelledby="idem-pay-request-title">
+      <div class="tu-panel-head">
+        <span id="idem-pay-request-title">Payment request</span>
+        <span>POST /demo/idempotency/pay</span>
+      </div>
+
+      <div class="idem-body">
+        <div class="idem-actions">
+          <button class="tu-btn tu-btn-primary" type="button" data-pay-submit disabled>
+            Pay now
+          </button>
+          <button class="tu-btn" type="button" data-pay-retry disabled>
+            Retry the same payment
+          </button>
+          <button class="tu-btn" type="button" data-pay-new>New payment request</button>
+          <button class="tu-btn" type="button" data-pay-reset>Reset payment</button>
+        </div>
+
+        <div class="idem-key">
+          <span class="tu-label">Idempotency-Key · next request</span>
+          <code class="idem-key-value" data-pay-key>Not sent yet</code>
+          <span class="idem-last">
+            Last sent: <code data-pay-last-key>Nothing sent yet</code>
+          </span>
+        </div>
+
+        <p class="idem-feedback" data-pay-feedback role="status" aria-live="polite" hidden></p>
+
+        <p class="tu-note idem-note">
+          Pay now applies the key: the order moves pending → paid and writes one ledger entry plus
+          one notification. Retry replays the last key — the cached result comes back, so no extra
+          ledger row or notification is produced. A fresh key starts a new payment request.
+        </p>
+      </div>
+    </section>
+
+    <section class="tu-panel" aria-labelledby="idem-pay-result-title">
+      <div class="tu-panel-head">
+        <span id="idem-pay-result-title">Payment result</span>
+        <span data-pay-processed>0 processed keys</span>
+      </div>
+
+      <div class="idem-stats">
+        <div class="idem-stat">
+          <span class="idem-stat-label">Order status</span>
+          <strong class="idem-stat-value" data-pay-status>pending</strong>
+        </div>
+        <div class="idem-stat">
+          <span class="idem-stat-label">Ledger entries</span>
+          <strong class="idem-stat-value" data-pay-ledger>0</strong>
+        </div>
+        <div class="idem-stat">
+          <span class="idem-stat-label">Notifications sent</span>
+          <strong class="idem-stat-value" data-pay-notify>0</strong>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<style is:global>
+  .idem-intro {
+    margin: 0 0 14px;
+    color: var(--ink-soft);
+    font-size: 0.84rem;
+    line-height: 1.65;
+  }
+
+  .idem-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 14px;
+    padding: 4px;
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    background: var(--surface-muted);
+  }
+
+  .idem-tab {
+    padding: 8px 12px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--ink-soft);
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition:
+      background 0.15s ease,
+      color 0.15s ease;
+  }
+
+  .idem-tab:hover {
+    color: var(--ink);
+  }
+
+  .idem-tab.is-active {
+    border-color: var(--line-strong);
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .idem-tab:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .idem-panel[hidden] {
+    display: none;
+  }
+
+  .idem-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .idem-body {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 16px;
+  }
+
+  .idem-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .idem-key {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .idem-key .tu-label {
+    margin-bottom: 0;
+  }
+
+  .idem-key-value {
+    min-width: 0;
+    padding: 9px 11px;
+    overflow-wrap: anywhere;
+    border: 1px dashed var(--line-strong);
+    border-radius: 9px;
+    background: var(--surface-muted);
+    color: var(--ink-soft);
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    line-height: 1.55;
+  }
+
+  .idem-feedback {
+    margin: 0;
+    padding: 10px 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    background: var(--surface-muted);
+    color: var(--ink-soft);
+    font-size: 0.84rem;
+    line-height: 1.55;
+  }
+
+  .idem-feedback.is-ok {
+    border-color: var(--ok);
+    background: var(--tool-ok-soft);
+    color: var(--ok);
+  }
+
+  .idem-feedback.is-info {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .idem-feedback.is-bad {
+    border-color: var(--tool-danger);
+    background: var(--tool-danger-soft);
+    color: var(--tool-danger);
+  }
+
+  .idem-last {
+    color: var(--ink-faint);
+    font-size: 0.75rem;
+    line-height: 1.5;
+  }
+
+  .idem-last code {
+    color: var(--ink-soft);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    overflow-wrap: anywhere;
+  }
+
+  .idem-note code {
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+  }
+
+  .idem-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    padding: 16px;
+  }
+
+  .idem-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface-muted);
+  }
+
+  .idem-stat-label {
+    color: var(--ink-faint);
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .idem-stat-value {
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 1.15rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  .idem-stat-value.is-paid {
+    color: var(--ok);
+  }
+
+  .idem-table-wrap {
+    overflow-x: auto;
+  }
+
+  .idem-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.8rem;
+  }
+
+  .idem-table th,
+  .idem-table td {
+    padding: 10px 12px;
+    border-bottom: 1px dashed var(--line);
+    text-align: left;
+    vertical-align: top;
+    line-height: 1.5;
+  }
+
+  .idem-table th {
+    color: var(--ink-faint);
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .idem-table tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  .idem-table td {
+    color: var(--ink-soft);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+  }
+
+  .idem-table td.idem-key-cell {
+    overflow-wrap: anywhere;
+  }
+
+  .idem-table tr.is-last td {
+    background: var(--accent-soft);
+    color: var(--ink);
+  }
+
+  .idem-empty {
+    margin: 0;
+    padding: 18px 16px;
+    color: var(--ink-faint);
+    font-size: 0.82rem;
+    line-height: 1.6;
+  }
+
+  @media (max-width: 520px) {
+    .idem-stats {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+<script>
+  import {
+    ORDER_AMOUNT,
+    PAYMENT_STORAGE_KEY,
+    STORAGE_KEY,
+    createPaymentState,
+    newIdempotencyKey,
+    parseStoredOrders,
+    parseStoredPayment,
+    payOrder,
+    submitOrder,
+  } from './logic';
+  import type { Order, PaymentState } from './logic';
+
+  const root = document.querySelector<HTMLElement>('[data-idem-tool]');
+
+  if (root) {
+    /* ---------- shared tabs: both scenes use the same key mechanism ---------- */
+    const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-idem-tab]'));
+    const panels = Array.from(root.querySelectorAll<HTMLElement>('[data-idem-panel]'));
+
+    function activateTab(name: string): void {
+      tabs.forEach((tab) => {
+        const active = tab.dataset.idemTab === name;
+        tab.classList.toggle('is-active', active);
+        tab.setAttribute('aria-selected', String(active));
+      });
+      panels.forEach((panel) => {
+        panel.hidden = panel.dataset.idemPanel !== name;
+      });
+    }
+
+    tabs.forEach((tab, index) => {
+      tab.addEventListener('click', () => activateTab(tab.dataset.idemTab!));
+      tab.addEventListener('keydown', (event) => {
+        if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+        event.preventDefault();
+        const step = event.key === 'ArrowRight' ? 1 : -1;
+        const next = tabs[(index + step + tabs.length) % tabs.length];
+        activateTab(next.dataset.idemTab!);
+        next.focus();
+      });
+    });
+
+    /* ---------- scene 1: create an order ---------- */
+    const submitBtn = root.querySelector<HTMLButtonElement>('[data-idem-submit]')!;
+    const resendBtn = root.querySelector<HTMLButtonElement>('[data-idem-resend]')!;
+    const newBtn = root.querySelector<HTMLButtonElement>('[data-idem-new]')!;
+    const resetBtn = root.querySelector<HTMLButtonElement>('[data-idem-reset]')!;
+    const keyEl = root.querySelector<HTMLElement>('[data-idem-key]')!;
+    const lastKeyEl = root.querySelector<HTMLElement>('[data-idem-last-key]')!;
+    const feedbackEl = root.querySelector<HTMLElement>('[data-idem-feedback]')!;
+    const rowsEl = root.querySelector<HTMLTableSectionElement>('[data-idem-rows]')!;
+    const emptyEl = root.querySelector<HTMLElement>('[data-idem-empty]')!;
+    const countEl = root.querySelector<HTMLElement>('[data-idem-count]')!;
+
+    let orders: Order[] = loadOrders();
+    /** Key prepared for the next Submit (not sent yet). */
+    let currentKey = '';
+    /** Key of the most recent submitted request, used by Resend. */
+    let lastSentKey = '';
+
+    function loadOrders(): Order[] {
+      try {
+        return parseStoredOrders(localStorage.getItem(STORAGE_KEY));
+      } catch {
+        return [];
+      }
+    }
+
+    function persistOrders(): void {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(orders));
+      } catch {
+        // Storage may be unavailable (private mode / quota) — the demo still works in memory.
+      }
+    }
+
+    function showFeedback(text: string, tone: 'ok' | 'info' | 'bad'): void {
+      feedbackEl.textContent = text;
+      feedbackEl.className = `idem-feedback is-${tone}`;
+      feedbackEl.hidden = false;
+    }
+
+    function renderKey(): void {
+      keyEl.textContent = currentKey || 'Not sent yet';
+      lastKeyEl.textContent = lastSentKey || 'Nothing sent yet';
+      // No key, no write: Submit only becomes clickable after New request prepares one.
+      submitBtn.disabled = currentKey === '';
+      resendBtn.disabled = lastSentKey === '';
+    }
+
+    function renderOrders(highlightId?: number): void {
+      rowsEl.replaceChildren();
+
+      orders.forEach((order) => {
+        const row = document.createElement('tr');
+        if (order.id === highlightId) row.className = 'is-last';
+
+        const values = [
+          String(order.id),
+          order.idempotency_key,
+          `¥${order.amount}`,
+          order.created_at,
+        ];
+        values.forEach((value, index) => {
+          const cell = document.createElement('td');
+          if (index === 1) cell.className = 'idem-key-cell';
+          cell.textContent = value;
+          row.append(cell);
+        });
+        rowsEl.append(row);
+      });
+
+      emptyEl.hidden = orders.length > 0;
+      countEl.textContent = orders.length === 1 ? '1 row' : `${orders.length} rows`;
+    }
+
+    function send(key: string, source: 'submit' | 'resend'): void {
+      const result = submitOrder(orders, key, ORDER_AMOUNT);
+
+      if (!result.ok) {
+        showFeedback(result.error, 'bad');
+        return;
+      }
+
+      const changed = orders.length !== result.orders.length;
+      orders = result.orders;
+      if (changed) persistOrders();
+
+      renderOrders(result.order.id);
+      lastSentKey = result.order.idempotency_key;
+      // Submit consumes the prepared key; the next Submit generates a fresh one.
+      // Resend leaves the pending key untouched so you can still place that order.
+      if (source === 'submit') currentKey = '';
+      renderKey();
+
+      if (result.created) {
+        showFeedback(`Order #${result.order.id} created — one new row.`, 'ok');
+      } else {
+        showFeedback(
+          `Idempotency hit — returning existing order #${result.order.id}. Nothing new was inserted.`,
+          'info',
+        );
+      }
+    }
+
+    submitBtn.addEventListener('click', () => {
+      if (currentKey) send(currentKey, 'submit');
+    });
+    newBtn.addEventListener('click', () => {
+      currentKey = newIdempotencyKey();
+      renderKey();
+      showFeedback('Fresh key ready — press Submit order to place the order.', 'info');
+    });
+    resendBtn.addEventListener('click', () => {
+      if (lastSentKey) send(lastSentKey, 'resend');
+    });
+    resetBtn.addEventListener('click', () => {
+      orders = [];
+      currentKey = '';
+      lastSentKey = '';
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch {
+        // Storage may be unavailable — in-memory state is cleared either way.
+      }
+      renderOrders();
+      renderKey();
+      showFeedback('Demo reset — order table cleared, key removed.', 'info');
+    });
+
+    /* ---------- scene 2: change order state (pending → paid) ---------- */
+    const paySubmitBtn = root.querySelector<HTMLButtonElement>('[data-pay-submit]')!;
+    const payRetryBtn = root.querySelector<HTMLButtonElement>('[data-pay-retry]')!;
+    const payNewBtn = root.querySelector<HTMLButtonElement>('[data-pay-new]')!;
+    const payResetBtn = root.querySelector<HTMLButtonElement>('[data-pay-reset]')!;
+    const payKeyEl = root.querySelector<HTMLElement>('[data-pay-key]')!;
+    const payLastKeyEl = root.querySelector<HTMLElement>('[data-pay-last-key]')!;
+    const payFeedbackEl = root.querySelector<HTMLElement>('[data-pay-feedback]')!;
+    const statusEl = root.querySelector<HTMLElement>('[data-pay-status]')!;
+    const ledgerEl = root.querySelector<HTMLElement>('[data-pay-ledger]')!;
+    const notifyEl = root.querySelector<HTMLElement>('[data-pay-notify]')!;
+    const processedEl = root.querySelector<HTMLElement>('[data-pay-processed]')!;
+
+    let payment: PaymentState = loadPayment();
+    let payKey = '';
+    let lastPayKey = '';
+
+    function loadPayment(): PaymentState {
+      try {
+        return parseStoredPayment(localStorage.getItem(PAYMENT_STORAGE_KEY));
+      } catch {
+        return createPaymentState();
+      }
+    }
+
+    function persistPayment(): void {
+      try {
+        localStorage.setItem(PAYMENT_STORAGE_KEY, JSON.stringify(payment));
+      } catch {
+        // Storage may be unavailable — the demo still works in memory.
+      }
+    }
+
+    function showPayFeedback(text: string, tone: 'ok' | 'info' | 'bad'): void {
+      payFeedbackEl.textContent = text;
+      payFeedbackEl.className = `idem-feedback is-${tone}`;
+      payFeedbackEl.hidden = false;
+    }
+
+    function renderPayment(): void {
+      statusEl.textContent = payment.status;
+      statusEl.classList.toggle('is-paid', payment.status === 'paid');
+      ledgerEl.textContent = String(payment.ledgerCount);
+      notifyEl.textContent = String(payment.notificationCount);
+      processedEl.textContent =
+        payment.processed.length === 1
+          ? '1 processed key'
+          : `${payment.processed.length} processed keys`;
+      payKeyEl.textContent = payKey || 'Not sent yet';
+      payLastKeyEl.textContent = lastPayKey || 'Nothing sent yet';
+      paySubmitBtn.disabled = payKey === '';
+      payRetryBtn.disabled = lastPayKey === '';
+    }
+
+    function pay(key: string, source: 'submit' | 'retry'): void {
+      const result = payOrder(payment, key);
+
+      if (!result.ok) {
+        showPayFeedback(result.error, 'bad');
+        return;
+      }
+
+      const changed = payment.processed.length !== result.state.processed.length;
+      payment = result.state;
+      if (changed) persistPayment();
+
+      lastPayKey = result.outcome.key;
+      // Paying consumes the prepared key; Retry replays the last one and leaves a fresh key intact.
+      if (source === 'submit') payKey = '';
+      renderPayment();
+
+      if (result.applied) {
+        showPayFeedback(
+          'Payment applied — pending → paid, one ledger entry and one notification.',
+          'ok',
+        );
+      } else {
+        showPayFeedback(
+          'Already processed — no duplicate work needed. Status stays paid; ledger and notifications are unchanged.',
+          'info',
+        );
+      }
+    }
+
+    paySubmitBtn.addEventListener('click', () => {
+      if (payKey) pay(payKey, 'submit');
+    });
+    payNewBtn.addEventListener('click', () => {
+      payKey = newIdempotencyKey();
+      renderPayment();
+      showPayFeedback(
+        'Fresh payment key ready — press Pay now to apply it. Idempotency is scoped to this key.',
+        'info',
+      );
+    });
+    payRetryBtn.addEventListener('click', () => {
+      if (lastPayKey) pay(lastPayKey, 'retry');
+    });
+    payResetBtn.addEventListener('click', () => {
+      payment = createPaymentState();
+      payKey = '';
+      lastPayKey = '';
+      try {
+        localStorage.removeItem(PAYMENT_STORAGE_KEY);
+      } catch {
+        // Storage may be unavailable — in-memory state is cleared either way.
+      }
+      renderPayment();
+      showPayFeedback('Payment reset — order is pending again, ledger and notifications cleared.', 'info');
+    });
+
+    renderOrders();
+    renderKey();
+    renderPayment();
+  }
+</script>

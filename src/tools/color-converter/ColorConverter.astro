@@ -1,0 +1,654 @@
+---
+import '../ui.css';
+---
+
+<div class="tool-ui col-tool" data-col-tool>
+  <div class="tu-panel">
+    <div class="tu-panel-head">
+      <span>Color</span>
+      <span>HEX · RGB · HSL · OKLCH</span>
+    </div>
+    <div class="col-input-body">
+      <div class="col-input-row">
+        <label class="sr-only" for="col-picker">Pick a color</label>
+        <input
+          id="col-picker"
+          class="col-picker"
+          data-col-picker
+          type="color"
+          value="#2f5fd0"
+        />
+        <label class="sr-only" for="col-input">Color value</label>
+        <input
+          id="col-input"
+          class="tu-input col-hex"
+          data-col-input
+          type="text"
+          value="#2F5FD0"
+          placeholder="#2F5FD0"
+          spellcheck="false"
+          autocomplete="off"
+          autocapitalize="off"
+        />
+        <div class="col-preview" data-col-preview aria-hidden="true">#2F5FD0</div>
+      </div>
+      <p class="tu-error" data-col-error hidden></p>
+      <p class="tu-note">
+        Pick a color or type HEX, rgb(), hsl(), or oklch(). Everything converts live in your
+        browser.
+      </p>
+    </div>
+  </div>
+
+  <div class="col-grid">
+    <section class="tu-panel" aria-label="Color formats">
+      <div class="tu-panel-head">
+        <span>Formats</span>
+        <span>Click Copy for any value</span>
+      </div>
+      <ul class="col-formats">
+        <li class="col-format">
+          <span class="col-format-name">HEX</span>
+          <code class="col-format-value" data-col-value="hex">#2F5FD0</code>
+          <button class="tu-copy" type="button" data-col-copy="hex">Copy</button>
+        </li>
+        <li class="col-format">
+          <span class="col-format-name">RGB</span>
+          <code class="col-format-value" data-col-value="rgb">rgb(47, 95, 208)</code>
+          <button class="tu-copy" type="button" data-col-copy="rgb">Copy</button>
+        </li>
+        <li class="col-format">
+          <span class="col-format-name">HSL</span>
+          <code class="col-format-value" data-col-value="hsl">hsl(223, 62%, 50%)</code>
+          <button class="tu-copy" type="button" data-col-copy="hsl">Copy</button>
+        </li>
+        <li class="col-format">
+          <span class="col-format-name">OKLCH</span>
+          <code class="col-format-value" data-col-value="oklch">oklch(0.523 0.171 264)</code>
+          <button class="tu-copy" type="button" data-col-copy="oklch">Copy</button>
+        </li>
+      </ul>
+    </section>
+
+    <section class="tu-panel" aria-label="WCAG contrast">
+      <div class="tu-panel-head">
+        <span>WCAG contrast</span>
+        <span>Normal text</span>
+      </div>
+      <div class="col-contrast">
+        <div class="col-contrast-row">
+          <span class="col-contrast-chip is-white" aria-hidden="true"></span>
+          <div class="col-contrast-info">
+            <span class="col-contrast-name">On white <code>#FFFFFF</code></span>
+            <span class="col-contrast-ratio" data-col-ratio="light">—</span>
+          </div>
+          <span class="col-badges" data-col-badges="light"></span>
+        </div>
+        <div class="col-contrast-row">
+          <span class="col-contrast-chip is-dark" aria-hidden="true"></span>
+          <div class="col-contrast-info">
+            <span class="col-contrast-name">On dark <code>#0D1116</code></span>
+            <span class="col-contrast-ratio" data-col-ratio="dark">—</span>
+          </div>
+          <span class="col-badges" data-col-badges="dark"></span>
+        </div>
+      </div>
+      <p class="col-contrast-note tu-note">
+        AA needs 4.5:1 and AAA needs 7:1 for normal text. Large text (18.66px bold / 24px) needs
+        3:1 for AA.
+      </p>
+    </section>
+  </div>
+
+  <section class="tu-panel" aria-label="Saved palette">
+    <div class="tu-panel-head">
+      <span>Palette</span>
+      <span data-col-palette-meta>0 / 8 saved</span>
+    </div>
+    <div class="col-palette-body">
+      <div class="col-swatches" data-col-swatches></div>
+      <p class="tu-note col-palette-empty" data-col-palette-empty>
+        No saved colors yet. Save the current color to build a small palette in this browser.
+      </p>
+      <div class="col-palette-actions">
+        <button class="tu-btn tu-btn-sm" type="button" data-col-save>Save current color</button>
+        <button class="tu-btn tu-btn-sm" type="button" data-col-css disabled>
+          Copy CSS variables
+        </button>
+      </div>
+      <p class="tu-note col-palette-note" data-col-palette-note aria-live="polite"></p>
+    </div>
+  </section>
+</div>
+
+<style is:global>
+  .col-input-body {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px 16px;
+  }
+
+  .col-input-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .col-picker {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    padding: 3px;
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    background: var(--surface);
+    cursor: pointer;
+  }
+
+  .col-picker::-webkit-color-swatch-wrapper {
+    padding: 0;
+  }
+
+  .col-picker::-webkit-color-swatch {
+    border: 0;
+    border-radius: 6px;
+  }
+
+  .col-picker::-moz-color-swatch {
+    border: 0;
+    border-radius: 6px;
+  }
+
+  .col-hex {
+    flex: 1 1 150px;
+    min-height: 44px;
+    background: var(--bg);
+    font-family: var(--font-mono);
+    font-size: 0.95rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+
+  .col-preview {
+    display: flex;
+    flex: 1 1 118px;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+
+  .col-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+    align-items: start;
+    gap: 16px;
+  }
+
+  .col-formats {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .col-format {
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 16px;
+    border-bottom: 1px dashed var(--line);
+  }
+
+  .col-format:last-child {
+    border-bottom: 0;
+  }
+
+  .col-format-name {
+    color: var(--ink-faint);
+    font-family: var(--font-mono);
+    font-size: 0.67rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+  }
+
+  .col-format-value {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    line-height: 1.5;
+  }
+
+  .col-contrast {
+    padding: 4px 16px 0;
+  }
+
+  .col-contrast-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 0;
+    border-bottom: 1px dashed var(--line);
+  }
+
+  .col-contrast-chip {
+    width: 26px;
+    height: 26px;
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+  }
+
+  .col-contrast-chip.is-white {
+    background: #ffffff;
+  }
+
+  .col-contrast-chip.is-dark {
+    background: #0d1116;
+  }
+
+  .col-contrast-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .col-contrast-name {
+    color: var(--ink-soft);
+    font-size: 0.81rem;
+    font-weight: 500;
+    line-height: 1.4;
+  }
+
+  .col-contrast-name code {
+    margin-left: 3px;
+    color: var(--ink-faint);
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+  }
+
+  .col-contrast-ratio {
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    font-weight: 700;
+    line-height: 1.4;
+  }
+
+  .col-badges {
+    display: inline-flex;
+    gap: 4px;
+  }
+
+  .col-badge {
+    padding: 2px 6px;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    color: var(--ink-faint);
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    line-height: 1.5;
+  }
+
+  .col-badge.is-pass {
+    border-color: var(--ok);
+    background: var(--tool-ok-soft);
+    color: var(--ok);
+  }
+
+  .col-badge.is-fail {
+    border-style: dashed;
+  }
+
+  .col-contrast-note {
+    padding: 10px 16px 14px;
+  }
+
+  .col-palette-body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 14px 16px;
+  }
+
+  .col-swatches {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+    gap: 12px;
+  }
+
+  .col-swatch {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .col-swatch-chip {
+    width: 100%;
+    height: 52px;
+    padding: 0;
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    cursor: pointer;
+    transition: box-shadow 140ms ease;
+  }
+
+  .col-swatch-chip:hover {
+    box-shadow: 0 0 0 2px var(--accent);
+  }
+
+  .col-swatch-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+  }
+
+  .col-swatch-foot code {
+    color: var(--ink-soft);
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+  }
+
+  .col-swatch-remove {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--ink-faint);
+    font-size: 1rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .col-swatch-remove:hover {
+    background: var(--tool-danger-soft);
+    color: var(--tool-danger);
+  }
+
+  .col-palette-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .col-palette-note:empty {
+    display: none;
+  }
+
+  @media (max-width: 760px) {
+    .col-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>
+
+<script>
+  import {
+    NEAR_BLACK,
+    WHITE,
+    contrastRatio,
+    formatHsl,
+    formatOklch,
+    formatRgb,
+    parseColor,
+    readableInk,
+    rgbToHex,
+  } from './color';
+  import type { RGB } from './color';
+  import { copyText, flashCopied } from '../shared/clipboard';
+
+  const root = document.querySelector<HTMLElement>('[data-col-tool]');
+
+  if (root) {
+    const PALETTE_KEY = 'felix-color-palette';
+    const MAX_SWATCHES = 8;
+
+    const picker = root.querySelector<HTMLInputElement>('[data-col-picker]')!;
+    const input = root.querySelector<HTMLInputElement>('[data-col-input]')!;
+    const preview = root.querySelector<HTMLElement>('[data-col-preview]')!;
+    const errorEl = root.querySelector<HTMLElement>('[data-col-error]')!;
+    const valueEls = Array.from(root.querySelectorAll<HTMLElement>('[data-col-value]'));
+    const copyButtons = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-col-copy]'));
+    const ratioEls = Array.from(root.querySelectorAll<HTMLElement>('[data-col-ratio]'));
+    const badgeEls = Array.from(root.querySelectorAll<HTMLElement>('[data-col-badges]'));
+    const swatchesEl = root.querySelector<HTMLElement>('[data-col-swatches]')!;
+    const paletteMetaEl = root.querySelector<HTMLElement>('[data-col-palette-meta]')!;
+    const paletteEmptyEl = root.querySelector<HTMLElement>('[data-col-palette-empty]')!;
+    const paletteNoteEl = root.querySelector<HTMLElement>('[data-col-palette-note]')!;
+    const saveBtn = root.querySelector<HTMLButtonElement>('[data-col-save]')!;
+    const cssBtn = root.querySelector<HTMLButtonElement>('[data-col-css]')!;
+
+    let current: Record<string, string> = {};
+    let palette: string[] = loadPalette();
+
+    function loadPalette(): string[] {
+      try {
+        const raw = localStorage.getItem(PALETTE_KEY);
+        if (!raw) return [];
+        const parsed: unknown = JSON.parse(raw);
+        if (!Array.isArray(parsed)) return [];
+        return parsed
+          .filter((item): item is string => typeof item === 'string' && /^#[0-9A-F]{6}$/i.test(item))
+          .map((item) => item.toUpperCase())
+          .slice(0, MAX_SWATCHES);
+      } catch {
+        return [];
+      }
+    }
+
+    function persistPalette(): void {
+      try {
+        localStorage.setItem(PALETTE_KEY, JSON.stringify(palette));
+      } catch {
+        // Ignore storage failures (private mode, quota) — the palette still works for this visit.
+      }
+    }
+
+    const setNote = (text: string): void => {
+      paletteNoteEl.textContent = text;
+    };
+
+    const renderBadges = (container: HTMLElement, ratio: number): void => {
+      container.replaceChildren();
+      const rules = [
+        { label: 'AA', min: 4.5, desc: 'AA for normal text (4.5:1)' },
+        { label: 'AAA', min: 7, desc: 'AAA for normal text (7:1)' },
+      ];
+      rules.forEach((rule) => {
+        const pass = ratio >= rule.min;
+        const badge = document.createElement('span');
+        badge.className = `col-badge ${pass ? 'is-pass' : 'is-fail'}`;
+        badge.textContent = rule.label;
+        badge.title = `WCAG ${rule.desc}: ${pass ? 'pass' : 'fail'}`;
+        badge.setAttribute('aria-label', `${rule.label} ${pass ? 'pass' : 'fail'}: ${rule.desc}`);
+        container.append(badge);
+      });
+    };
+
+    const renderContrast = (rgb: RGB): void => {
+      const ratios: Record<string, number> = {
+        light: contrastRatio(rgb, WHITE),
+        dark: contrastRatio(rgb, NEAR_BLACK),
+      };
+      ratioEls.forEach((el) => {
+        const key = el.dataset.colRatio ?? 'light';
+        el.textContent = `${ratios[key].toFixed(2)} : 1`;
+      });
+      badgeEls.forEach((el) => {
+        const key = el.dataset.colBadges ?? 'light';
+        renderBadges(el, ratios[key]);
+      });
+    };
+
+    const renderPalette = (): void => {
+      paletteMetaEl.textContent = `${palette.length} / ${MAX_SWATCHES} saved`;
+      paletteEmptyEl.hidden = palette.length > 0;
+      cssBtn.disabled = palette.length === 0;
+      swatchesEl.replaceChildren();
+
+      palette.forEach((hex) => {
+        const item = document.createElement('div');
+        item.className = 'col-swatch';
+
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'col-swatch-chip';
+        chip.style.background = hex;
+        chip.title = `Use ${hex}`;
+        chip.setAttribute('aria-label', `Use saved color ${hex}`);
+        chip.addEventListener('click', () => {
+          input.value = hex;
+          applyFromInput();
+          setNote(`Loaded ${hex} from the palette.`);
+        });
+
+        const foot = document.createElement('div');
+        foot.className = 'col-swatch-foot';
+
+        const code = document.createElement('code');
+        code.textContent = hex;
+
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'col-swatch-remove';
+        remove.textContent = '×';
+        remove.title = `Remove ${hex}`;
+        remove.setAttribute('aria-label', `Remove ${hex} from palette`);
+        remove.addEventListener('click', () => {
+          palette = palette.filter((item) => item !== hex);
+          persistPalette();
+          renderPalette();
+          setNote(`Removed ${hex} from the palette.`);
+        });
+
+        foot.append(code, remove);
+        item.append(chip, foot);
+        swatchesEl.append(item);
+      });
+    };
+
+    const applyFromInput = (): void => {
+      const parsed = parseColor(input.value);
+
+      if (!parsed.ok) {
+        input.classList.add('is-invalid');
+        input.setAttribute('aria-invalid', 'true');
+        errorEl.textContent = parsed.error;
+        errorEl.hidden = false;
+        current = {};
+        saveBtn.disabled = true;
+        valueEls.forEach((el) => {
+          el.textContent = '—';
+        });
+        copyButtons.forEach((button) => {
+          button.disabled = true;
+        });
+        ratioEls.forEach((el) => {
+          el.textContent = '—';
+        });
+        badgeEls.forEach((el) => el.replaceChildren());
+        preview.style.background = 'var(--surface-muted)';
+        preview.style.color = 'var(--ink-faint)';
+        preview.textContent = '—';
+        return;
+      }
+
+      const rgb = parsed.rgb;
+      const hex = rgbToHex(rgb);
+      const values: Record<string, string> = {
+        hex,
+        rgb: formatRgb(rgb),
+        hsl: formatHsl(rgb),
+        oklch: formatOklch(rgb),
+      };
+      current = values;
+
+      input.classList.remove('is-invalid');
+      input.removeAttribute('aria-invalid');
+      errorEl.hidden = true;
+      saveBtn.disabled = false;
+      valueEls.forEach((el) => {
+        el.textContent = values[el.dataset.colValue ?? ''] ?? '—';
+      });
+      copyButtons.forEach((button) => {
+        button.disabled = false;
+      });
+
+      picker.value = hex.toLowerCase();
+      preview.style.background = hex;
+      preview.style.color = readableInk(rgb);
+      preview.textContent = hex;
+
+      renderContrast(rgb);
+    };
+
+    input.addEventListener('input', applyFromInput);
+
+    picker.addEventListener('input', () => {
+      input.value = picker.value.toUpperCase();
+      applyFromInput();
+    });
+
+    copyButtons.forEach((button) => {
+      button.addEventListener('click', async () => {
+        const key = button.dataset.colCopy ?? '';
+        const value = current[key];
+        if (!value) return;
+        const ok = await copyText(value);
+        if (ok) flashCopied(button, 'Copied');
+      });
+    });
+
+    saveBtn.addEventListener('click', () => {
+      if (!current.hex) {
+        setNote('Enter a valid color first.');
+        return;
+      }
+      if (palette.includes(current.hex)) {
+        setNote(`${current.hex} is already in the palette.`);
+        return;
+      }
+      if (palette.length >= MAX_SWATCHES) {
+        setNote(`Palette is full (${MAX_SWATCHES}). Remove a swatch to save another color.`);
+        return;
+      }
+      palette = [...palette, current.hex];
+      persistPalette();
+      renderPalette();
+      setNote(`Saved ${current.hex} to the palette.`);
+    });
+
+    cssBtn.addEventListener('click', async () => {
+      if (palette.length === 0) return;
+      const css = `:root {\n${palette.map((hex, i) => `  --color-${i + 1}: ${hex};`).join('\n')}\n}`;
+      const ok = await copyText(css);
+      if (ok) {
+        flashCopied(cssBtn, 'Copied CSS');
+        setNote(`Copied ${palette.length} CSS variables.`);
+      }
+    });
+
+    renderPalette();
+    applyFromInput();
+  }
+</script>

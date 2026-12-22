@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}后端原理交互演示{% endblock %}
+
+{% block content %}
+<h1 class="page-title">后端原理 · 交互演示</h1>
+<p class="page-lede">
+  不是拿来干活的生产工具，是动手点几下就能理解后端概念的交互 Demo。
+  后端 FastAPI + SQLite，前端原生 JS，不依赖任何外部接口。
+</p>
+
+<div class="hub-grid">
+  <a class="hub-card" href="/demo/idempotency">
+    <span class="hub-num">01</span>
+    <h2>幂等请求演示</h2>
+    <p>同一个请求重复发多次，为什么不会生成多条订单、重复扣款。</p>
+    <span class="hub-go">打开演示 →</span>
+  </a>
+
+  <a class="hub-card" href="/demo/inventory">
+    <span class="hub-num">02</span>
+    <h2>库存锁对比演示</h2>
+    <p>库存 3 件、并发 5 个下单请求，对比无锁 / 悲观锁 / 乐观锁的结果。</p>
+    <span class="hub-go">打开演示 →</span>
+  </a>
+</div>
+{% endblock %}

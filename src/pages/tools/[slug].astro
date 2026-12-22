@@ -1,0 +1,191 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import type { Tool } from '../../data/tools';
+import { formatToolIndex, toolTypeMeta, tools } from '../../data/tools';
+// 工具实现全部放在 src/tools/<slug>/ 里，这里只通过注册表取组件挂载，
+// 页面本身不包含任何工具业务逻辑。
+import { getToolComponent } from '../../tools/registry';
+
+/**
+ * 所有工具详情页都由这里静态生成：
+ * /tools/cron-preview-validator/、/tools/timestamp-timezone-converter/ …
+ * 已实现的工具（src/data/tools.ts 里 live: true）挂载各自独立的组件；
+ * 尚未实现的工具仍只渲染占位骨架。
+ */
+export async function getStaticPaths() {
+  const sorted = [...tools].sort((a, b) => a.index - b.index);
+
+  return sorted.map((tool, i) => ({
+    params: { slug: tool.slug },
+    props: {
+      tool,
+      prev: sorted[i - 1] as Tool | undefined,
+      next: sorted[i + 1] as Tool | undefined,
+    },
+  }));
+}
+
+interface Props {
+  tool: Tool;
+  prev?: Tool;
+  next?: Tool;
+}
+
+const { tool, prev, next } = Astro.props;
+const type = toolTypeMeta[tool.type];
+const total = tools.length;
+
+const ToolComponent = getToolComponent(tool.slug);
+const isLive = Boolean(tool.live);
+
+// 构建期一致性检查：live 标记与 src/tools/registry.ts 里的组件必须一一对应
+if (isLive !== Boolean(ToolComponent)) {
+  throw new Error(
+    `[tools] "${tool.slug}" is out of sync: src/data/tools.ts has live=${isLive}, ` +
+      `but src/tools/registry.ts ${ToolComponent ? 'registers a component' : 'has no component'}.`,
+  );
+}
+
+const statusLabel = isLive ? 'Live' : tool.existing ? 'Prototype exists' : 'Coming soon';
+
+const placeholderText = tool.existing
+  ? 'A working prototype already exists. Its public page and interactive demo will be published here soon — this URL is reserved for it.'
+  : `This page is reserved for the ${tool.name}. Nothing is interactive yet — the notes below record what it will do when it ships.`;
+---
+
+<BaseLayout title={`${tool.name} — Felix`} description={tool.description}>
+  <header class="tool-detail-head">
+    <div class="container">
+      <a class="back-link" href="/tools/">
+        <span aria-hidden="true">←</span>
+        All tools
+      </a>
+
+      <p class="eyebrow">
+        <span class="eyebrow-line" aria-hidden="true"></span>
+        Tool {formatToolIndex(tool.index)} / {total} · {type.label}
+      </p>
+
+      <h1 class="article-title">{tool.name}</h1>
+      <p class="tool-title-zh" lang="zh-CN">{tool.nameZh}</p>
+      <p class="article-desc">{tool.description}</p>
+    </div>
+  </header>
+
+  <div class="container tool-detail-grid">
+    <div class="tool-main">
+      {
+        ToolComponent && isLive ? (
+          <div class="tool-slot" id="tool">
+            <ToolComponent />
+          </div>
+        ) : (
+          <div class="placeholder-panel">
+            <div class="placeholder-top">
+              <span>Workspace / reserved</span>
+              <span class="placeholder-state">Coming soon</span>
+            </div>
+
+            <p class="placeholder-word">
+              Coming soon<span>.</span>
+            </p>
+            <p class="placeholder-text">{placeholderText}</p>
+
+            <div class="placeholder-foot">
+              <span>{type.stage}</span>
+              <span>No tool logic on this page yet</span>
+            </div>
+          </div>
+        )
+      }
+
+      <section class="tool-plan" aria-labelledby="plan-title">
+        <div class="tool-plan-head">
+          <p class="section-label">{isLive ? 'Included in this page' : 'Planned scope'}</p>
+          <h2 class="tool-plan-title" id="plan-title">
+            {isLive ? 'What it does' : 'What it will do'}
+          </h2>
+        </div>
+
+        <ol class="plan-list">
+          {
+            tool.plan.map((item, i) => (
+              <li class="plan-item">
+                <span class="plan-num" aria-hidden="true">
+                  {String(i + 1).padStart(2, '0')}
+                </span>
+                <p class="plan-text">{item}</p>
+              </li>
+            ))
+          }
+        </ol>
+      </section>
+    </div>
+
+    <aside class="tool-aside" aria-label="Tool details">
+      <div class="glance-card">
+        <p class="glance-title">Tool details</p>
+
+        <dl class="glance-list">
+          <dt>Type</dt>
+          <dd>
+            <span class:list={['tool-tag', `is-${tool.type}`]}>
+              <span class="tag-dot" aria-hidden="true" />
+              {type.label}
+            </span>
+          </dd>
+
+          <dt>Status</dt>
+          <dd>
+            <span class:list={['status-pill', isLive ? 'is-live' : 'is-soon']}>{statusLabel}</span>
+          </dd>
+
+          <dt>Runtime</dt>
+          <dd>{tool.runtime}</dd>
+
+          <dt>Index</dt>
+          <dd>{formatToolIndex(tool.index)} / {total}</dd>
+        </dl>
+
+        <div class="glance-actions">
+          {
+            isLive ? (
+              <a class="btn btn-primary btn-sm" href="#tool">
+                Open the tool
+                <span class="btn-arrow" aria-hidden="true">
+                  ↓
+                </span>
+              </a>
+            ) : (
+              <span class="btn btn-sm btn-disabled">Try it — coming soon</span>
+            )
+          }
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <nav class="container tool-pager" aria-label="Tool navigation">
+    {
+      prev ? (
+        <a class="pager-link" href={`/tools/${prev.slug}/`}>
+          <span class="pager-dir">← Previous tool</span>
+          <span class="pager-title">{prev.name}</span>
+        </a>
+      ) : (
+        <span class="pager-placeholder" aria-hidden="true" />
+      )
+    }
+
+    {
+      next ? (
+        <a class="pager-link is-next" href={`/tools/${next.slug}/`}>
+          <span class="pager-dir">Next tool →</span>
+          <span class="pager-title">{next.name}</span>
+        </a>
+      ) : (
+        <span class="pager-placeholder" aria-hidden="true" />
+      )
+    }
+  </nav>
+</BaseLayout>

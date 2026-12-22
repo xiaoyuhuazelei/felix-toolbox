@@ -1,0 +1,123 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ToolCard from '../components/ToolCard.astro';
+import { profile, site } from '../data/site';
+import {
+  countToolsByType,
+  toolTypeMeta,
+  toolTypes,
+  tools,
+} from '../data/tools';
+
+const clientCount = countToolsByType('client');
+const sqliteCount = countToolsByType('sqlite');
+const backendCount = countToolsByType('backend');
+
+// 首页右侧索引卡的三行数据完全由工具类型自动生成
+const indexRows = toolTypes.map((type) => ({
+  type,
+  label: toolTypeMeta[type].label,
+  note: toolTypeMeta[type].indexNote,
+  count: String(countToolsByType(type)).padStart(2, '0'),
+}));
+
+const pageTitle = `${site.name} — ${profile.tagline}`;
+const pageDescription =
+  'Felix is a backend engineer building simple, reliable developer tools: client-side utilities, SQLite demos, and backend demos.';
+---
+
+<BaseLayout title={pageTitle} description={pageDescription}>
+  {/* Hero: slogan, short intro, and a collection index card */}
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="container hero-grid">
+      <div class="hero-copy">
+        <p class="eyebrow">
+          <span class="eyebrow-dot" aria-hidden="true"></span>
+          Felix · Backend engineer &amp; tool builder
+        </p>
+
+        <h1 id="hero-title">
+          <span class="hero-line">Build small,</span>
+          <span class="hero-line hero-line-accent">solid, useful things.</span>
+        </h1>
+
+        <p class="hero-intro">{profile.intro}</p>
+        <p class="hero-sub">{profile.heroSub}</p>
+
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#tools">
+            Explore the toolbox
+            <span class="btn-arrow" aria-hidden="true">↓</span>
+          </a>
+          <a class="btn btn-ghost" href="/about/">About Felix</a>
+        </div>
+
+        <div class="hero-meta">
+          <div class="hero-stat">
+            <span class="hero-stat-num">{tools.length}</span>
+            <span>tools in the box</span>
+          </div>
+          <div class="hero-stat">
+            <span class="hero-stat-num">{toolTypes.length}</span>
+            <span>build tracks</span>
+          </div>
+          <div class="hero-stat">
+            <span class="hero-stat-num">0</span>
+            <span>accounts or trackers</span>
+          </div>
+        </div>
+      </div>
+
+      <aside class="index-card" aria-label="Tool collection index">
+        <div class="index-head">
+          <span class="index-head-title">
+            <span class="index-live" aria-hidden="true"></span>
+            collection.index
+          </span>
+          <span>{tools.length} entries</span>
+        </div>
+
+        <ul class="index-list">
+          {
+            indexRows.map((row) => (
+              <li class:list={['index-row', `is-${row.type}`]}>
+                <span class="index-row-dot" aria-hidden="true" />
+                <span class="index-row-name" lang={row.type === 'client' ? 'zh-CN' : undefined}>
+                  {row.label}
+                </span>
+                <span class="index-row-count">{row.count}</span>
+                <span class="index-row-note">{row.note}</span>
+              </li>
+            ))
+          }
+        </ul>
+
+        <div class="index-foot">
+          <span>// {profile.tagline.toLowerCase()}</span>
+          <span>felix@workshop</span>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  {/* Full tool grid: the same 12 cards as the Tools page */}
+  <section class="section" id="tools" aria-labelledby="tools-title">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <p class="section-label">Toolbox / {tools.length} tools</p>
+          <h2 class="section-title" id="tools-title">Pick a tool. Each one does a single job.</h2>
+          <p class="section-intro">
+            Client-side utilities: {clientCount} · SQLite demos: {sqliteCount} · Backend demos:
+            {backendCount}. Every card opens its own page with the plan and current build status.
+          </p>
+        </div>
+        <a class="section-link" href="/tools/">Filter by type →</a>
+      </div>
+
+      <div class="tool-grid">
+        {tools.map((tool) => <ToolCard tool={tool} />)}
+      </div>
+    </div>
+  </section>
+</BaseLayout>
