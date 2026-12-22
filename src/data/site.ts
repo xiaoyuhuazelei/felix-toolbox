@@ -9,8 +9,8 @@ export const site = {
   // TODO: 换成真实邮箱
   email: 'hello@example.com',
   socials: [
-    // TODO: 替换成你的 GitHub / Upwork 主页
-    { label: 'GitHub', url: 'https://github.com/your-github-username' },
+    // TODO: 替换成你的 Upwork 主页与邮箱（GitHub 已填）
+    { label: 'GitHub', url: 'https://github.com/xiaoyuhuazelei' },
     { label: 'Upwork', url: 'https://www.upwork.com/freelancers/your-upwork-id' },
     { label: 'Email', url: 'mailto:hello@example.com' },
   ],

@@ -152,7 +152,7 @@ npx wrangler pages deploy dist --project-name felix-toolbox
 
 | 位置 | 需要替换 |
 | --- | --- |
-| `src/data/site.ts` | `site.url`（真实域名）、`site.email`、`socials` 里的 GitHub / Upwork 链接与 `mailto` |
+| `src/data/site.ts` | `site.url`（真实域名）、`site.email`、`socials` 里的 Upwork 链接与 `mailto`（GitHub 已填 `https://github.com/xiaoyuhuazelei`） |
 | `astro.config.mjs` | `site` 默认域名（或构建时用 `SITE_URL` 覆盖） |
 | `public/favicon.svg` | 可替换为正式图标 |
 | `public/_headers` | 已为 `/_astro/*` 设置 `Cache-Control: public, max-age=31536000, immutable`，一般无需修改 |
